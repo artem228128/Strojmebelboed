@@ -39,7 +39,7 @@ type Payload = {
 async function Detail({ lang, t, id }: { lang: Locale; t: Dict; id: string }) {
   const user = await currentUser();
   if (!isStaff(user)) return <NoAccess lang={lang} t={t} />;
-  const r = getRequest(id);
+  const r = await getRequest(id);
   if (!r) notFound();
   const p = (r.payload ? JSON.parse(r.payload) : {}) as Payload;
   const eur = (v: number) => new Intl.NumberFormat(lang, { style: "currency", currency: "EUR" }).format(v);

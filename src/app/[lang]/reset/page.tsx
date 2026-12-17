@@ -32,7 +32,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
 async function Body({ lang, t, searchParams }: { lang: Locale; t: Dict["auth"]; searchParams: Promise<{ token?: string }> }) {
   await connection();
   const token = (await searchParams).token ?? "";
-  if (!token || !resetTokenValid(token))
+  if (!token || !(await resetTokenValid(token)))
     return (
       <div className="space-y-5">
         <p role="alert" className="rounded-[12px] bg-[#fbeceb] px-4 py-3 text-sm text-[#8a3324]">{t.errBadLink}</p>

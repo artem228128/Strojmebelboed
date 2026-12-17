@@ -42,7 +42,7 @@ export async function register(_: AuthState, f: FormData): Promise<AuthState> {
   if (!parsed.success) return { error: "fields", email };
   if (parsed.data.password.length < 10) return { error: "weak", email };
   if (tooMany(`register:${await ip()}`, 10, 60 * 60_000)) return { error: "tooMany", email };
-  if (findUserByEmail(parsed.data.email)) return { error: "exists", email };
+  if (await findUserByEmail(parsed.data.email)) return { error: "exists", email };
   const id = await createUser({ ...parsed.data, locale: l });
   await startSession(id);
   redirect(safeNext(f.get("next"), l));
@@ -54,9 +54,9 @@ export async function requestReset(_: AuthState, f: FormData): Promise<AuthState
   const email = String(f.get("email") ?? "").trim();
   if (!z.string().email().safeParse(email).success) return { error: "fields", email };
   if (tooMany(`reset:${await ip()}`, 10, 60 * 60_000) || tooMany(`reset:${email.toLowerCase()}`, 3, 60 * 60_000)) return { error: "tooMany", email };
-  const user = findUserByEmail(email);
+  const user = await findUserByEmail(email);
   if (user) {
-    const token = createResetToken(user.id);
+    const token = await createResetToken(user.id);
     const m = resetMail(user.locale || l, `${await siteUrl()}/${l}/reset?token=${token}`);
     queueMail({ ...m, to: user.email, kind: "password_reset" });
   }
@@ -89,7 +89,7 @@ async function staffOrThrow() {
 
 // Tell the client when their request moves on (not for "new": that is the state it started in).
 async function notifyStatus(id: string, before: RequestStatus) {
-  const r = getRequest(id);
+  const r = await getRequest(id);
   if (!r || r.status === before || !(NOTIFY_STATUSES as readonly string[]).includes(r.status)) return;
   const m = statusMail(r.locale, r.name, r.status as (typeof NOTIFY_STATUSES)[number], `${await siteUrl()}/${r.locale}/account`);
   queueMail({ ...m, to: r.email, kind: `status_${r.status}` });
@@ -99,9 +99,9 @@ export async function setRequestStatus(f: FormData) {
   await staffOrThrow();
   const id = String(f.get("id"));
   const status = String(f.get("status")) as RequestStatus;
-  const r = getRequest(id);
+  const r = await getRequest(id);
   if (!r || !REQUEST_STATUSES.includes(status)) return;
-  updateRequest(id, { status });
+  await updateRequest(id, { status });
   await notifyStatus(id, r.status);
   revalidatePath("/[lang]/staff", "page");
 }
@@ -109,11 +109,11 @@ export async function setRequestStatus(f: FormData) {
 export async function assignRequest(f: FormData) {
   const me = await staffOrThrow();
   const id = String(f.get("id"));
-  const r = getRequest(id);
+  const r = await getRequest(id);
   if (!r) return;
   const to = f.get("to") === "none" ? null : me.id;
   // Taking a new request starts work on it; taking one in another state keeps that state.
-  updateRequest(id, { assigneeId: to, status: to && r.status === "new" ? "in_progress" : undefined });
+  await updateRequest(id, { assigneeId: to, status: to && r.status === "new" ? "in_progress" : undefined });
   await notifyStatus(id, r.status);
   revalidatePath("/[lang]/staff", "page");
 }
@@ -125,7 +125,7 @@ export async function changeRole(f: FormData) {
   const role = String(f.get("role")) as Role;
   if (!ROLES.includes(role)) return;
   // Never leave the platform without an administrator.
-  if (id === me.id && role !== "admin" && adminCount() <= 1) return;
-  setRole(id, role);
+  if (id === me.id && role !== "admin" && (await adminCount()) <= 1) return;
+  await setRole(id, role);
   revalidatePath("/[lang]/staff", "page");
 }

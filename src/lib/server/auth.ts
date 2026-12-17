@@ -36,21 +36,22 @@ const dummyHash = async () => (dummy ??= await hashPassword(randomUUID()));
 const sha = (t: string) => createHash("sha256").update(t).digest("hex");
 
 export function findUserByEmail(email: string) {
-  return db.prepare("SELECT * FROM users WHERE email = ?").get(email.trim()) as (User & { password_hash: string }) | undefined;
+  return db.get<User & { password_hash: string }>("SELECT * FROM users WHERE email = ?", email.trim());
 }
 
 export async function createUser(input: { email: string; name: string; phone?: string | null; password: string; locale: string; role?: Role }) {
   const id = randomUUID();
-  db.prepare("INSERT INTO users (id, email, name, phone, password_hash, role, locale) VALUES (?, ?, ?, ?, ?, ?, ?)").run(
+  await db.run(
+    "INSERT INTO users (id, email, name, phone, password_hash, role, locale) VALUES (?, ?, ?, ?, ?, ?, ?)",
     id, input.email.trim(), input.name.trim(), input.phone?.trim() || null, await hashPassword(input.password), input.role ?? "client", input.locale,
   );
   // Requests sent from this email before the account existed now belong to it.
-  db.prepare("UPDATE requests SET user_id = ? WHERE user_id IS NULL AND email = ? COLLATE NOCASE").run(id, input.email.trim());
+  await db.run("UPDATE requests SET user_id = ? WHERE user_id IS NULL AND email = ? COLLATE NOCASE", id, input.email.trim());
   return id;
 }
 
 export async function checkCredentials(email: string, password: string) {
-  const u = findUserByEmail(email);
+  const u = await findUserByEmail(email);
   const ok = await verifyPassword(password, u?.password_hash ?? (await dummyHash()));
   return ok && u ? u : null;
 }
@@ -59,8 +60,8 @@ export async function startSession(userId: string) {
   const token = randomBytes(32).toString("base64url");
   const expires = Date.now() + TTL_DAYS * 864e5;
   const ua = (await headers()).get("user-agent")?.slice(0, 300) ?? null;
-  db.prepare("INSERT INTO sessions (token_hash, user_id, expires_at, user_agent) VALUES (?, ?, ?, ?)").run(sha(token), userId, expires, ua);
-  db.prepare("DELETE FROM sessions WHERE expires_at < ?").run(Date.now());
+  await db.run("INSERT INTO sessions (token_hash, user_id, expires_at, user_agent) VALUES (?, ?, ?, ?)", sha(token), userId, expires, ua);
+  await db.run("DELETE FROM sessions WHERE expires_at < ?", Date.now());
   (await cookies()).set(COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
@@ -73,7 +74,7 @@ export async function startSession(userId: string) {
 export async function endSession() {
   const jar = await cookies();
   const token = jar.get(COOKIE)?.value;
-  if (token) db.prepare("DELETE FROM sessions WHERE token_hash = ?").run(sha(token));
+  if (token) await db.run("DELETE FROM sessions WHERE token_hash = ?", sha(token));
   jar.delete(COOKIE);
 }
 
@@ -82,9 +83,10 @@ export async function currentUser(): Promise<User | null> {
   await connection(); // request-time only: compares the session expiry with the clock
   const token = (await cookies()).get(COOKIE)?.value;
   if (!token) return null;
-  const row = db
-    .prepare("SELECT u.id, u.email, u.name, u.phone, u.role, u.locale, u.created_at, s.expires_at FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?")
-    .get(sha(token)) as (User & { expires_at: number }) | undefined;
+  const row = await db.get<User & { expires_at: number }>(
+    "SELECT u.id, u.email, u.name, u.phone, u.role, u.locale, u.created_at, s.expires_at FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?",
+    sha(token),
+  );
   if (!row || row.expires_at < Date.now()) return null;
   const { expires_at: _e, ...user } = row;
   void _e;
@@ -93,26 +95,27 @@ export async function currentUser(): Promise<User | null> {
 
 // ---- password reset: a random token emailed as a link; only its hash is stored. One hour, one use.
 const RESET_TTL = 60 * 60_000;
-export function createResetToken(userId: string) {
+export async function createResetToken(userId: string) {
   const token = randomBytes(32).toString("base64url");
-  db.prepare("DELETE FROM password_resets WHERE user_id = ? OR expires_at < ?").run(userId, Date.now());
-  db.prepare("INSERT INTO password_resets (token_hash, user_id, expires_at) VALUES (?, ?, ?)").run(sha(token), userId, Date.now() + RESET_TTL);
+  await db.run("DELETE FROM password_resets WHERE user_id = ? OR expires_at < ?", userId, Date.now());
+  await db.run("INSERT INTO password_resets (token_hash, user_id, expires_at) VALUES (?, ?, ?)", sha(token), userId, Date.now() + RESET_TTL);
   return token;
 }
 
-export function resetTokenValid(token: string) {
-  const row = db.prepare("SELECT expires_at, used_at FROM password_resets WHERE token_hash = ?").get(sha(token)) as { expires_at: number; used_at: number | null } | undefined;
+export async function resetTokenValid(token: string) {
+  const row = await db.get<{ expires_at: number; used_at: number | null }>("SELECT expires_at, used_at FROM password_resets WHERE token_hash = ?", sha(token));
   return !!row && !row.used_at && row.expires_at > Date.now();
 }
 
 /** Sets the new password and signs out every other device. Returns the user id, or null if the link is bad. */
 export async function consumeResetToken(token: string, password: string) {
-  const row = db.prepare("SELECT user_id, expires_at, used_at FROM password_resets WHERE token_hash = ?").get(sha(token)) as { user_id: string; expires_at: number; used_at: number | null } | undefined;
+  const row = await db.get<{ user_id: string; expires_at: number; used_at: number | null }>("SELECT user_id, expires_at, used_at FROM password_resets WHERE token_hash = ?", sha(token));
   if (!row || row.used_at || row.expires_at < Date.now()) return null;
   const hash = await hashPassword(password);
-  db.prepare("UPDATE password_resets SET used_at = ? WHERE token_hash = ? AND used_at IS NULL").run(Date.now(), sha(token));
-  db.prepare("UPDATE users SET password_hash = ? WHERE id = ?").run(hash, row.user_id);
-  db.prepare("DELETE FROM sessions WHERE user_id = ?").run(row.user_id);
+  // Claim the link first: of two requests racing with the same link, only one changes the password.
+  if (!(await db.run("UPDATE password_resets SET used_at = ? WHERE token_hash = ? AND used_at IS NULL", Date.now(), sha(token)))) return null;
+  await db.run("UPDATE users SET password_hash = ? WHERE id = ?", hash, row.user_id);
+  await db.run("DELETE FROM sessions WHERE user_id = ?", row.user_id);
   return row.user_id;
 }
 

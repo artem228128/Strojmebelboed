@@ -46,19 +46,19 @@ export async function POST(req: Request) {
   const cfg = (d.project as { config?: unknown } | undefined)?.config;
   if (user && d.kind === "configurator" && cfg && typeof cfg === "object") {
     const config = normalizeConfig(cfg as Parameters<typeof normalizeConfig>[0]);
-    projectId = saveProject(user.id, { id: d.projectId ?? undefined, name: `${config.type} ${config.width}×${config.height}`, config, total: quote(config).total });
+    projectId = await saveProject(user.id, { id: d.projectId ?? undefined, name: `${config.type} ${config.width}×${config.height}`, config, total: quote(config).total });
   }
 
   const { kind, name, email, phone, city, message, projectId: _p, ...rest } = d;
   void _p;
   const locale = localeOf(req);
-  const id = createRequest({ kind, locale, userId: user?.id ?? null, projectId, name, email, phone, city, message, payload: rest });
+  const id = await createRequest({ kind, locale, userId: user?.id ?? null, projectId, name, email, phone, city, message, payload: rest });
 
   // Emails never decide the answer: the request is saved either way.
   try {
     const base = await siteUrl();
     queueMail({ ...receivedMail(locale, name, kind, `${base}/${locale}/account`), to: email, kind: "request_received" });
-    for (const s of staffRecipients()) {
+    for (const s of await staffRecipients()) {
       const l = isLocale(s.locale) ? s.locale : "en";
       queueMail({ ...staffMail(l, { kind, name, email, phone, message }, `${base}/${l}/staff/r/${id}`), to: s.email, kind: "staff_new_request" });
     }

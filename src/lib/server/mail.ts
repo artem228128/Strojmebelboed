@@ -4,6 +4,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { headers } from "next/headers";
+import { after } from "next/server";
 import nodemailer, { type Transporter } from "nodemailer";
 import { db } from "./db";
 
@@ -19,14 +20,14 @@ export interface Mail { to: string; subject: string; html: string; text: string;
 
 export async function sendMail(m: Mail) {
   const log = (status: "sent" | "saved" | "failed", error?: string) =>
-    db.prepare("INSERT INTO email_log (kind, to_addr, subject, status, error) VALUES (?, ?, ?, ?, ?)").run(m.kind, m.to, m.subject, status, error ?? null);
+    void db.run("INSERT INTO email_log (kind, to_addr, subject, status, error) VALUES (?, ?, ?, ?, ?)", m.kind, m.to, m.subject, status, error ?? null).catch(() => {});
   try {
     const t = getTransport();
     if (t) {
       await t.sendMail({ from: FROM, to: m.to, subject: m.subject, html: m.html, text: m.text });
       log("sent");
     } else {
-      const dir = path.join(process.cwd(), "data", "outbox");
+      const dir = process.env.VERCEL ? "/tmp/outbox" : path.join(process.cwd(), "data", "outbox");
       await mkdir(dir, { recursive: true });
       const file = path.join(dir, `${new Date().toISOString().replace(/[:.]/g, "-")}-${m.kind}-${Math.random().toString(36).slice(2, 7)}.html`);
       const meta = `<!-- To: ${m.to}\n     Subject: ${m.subject} -->\n`;
@@ -40,9 +41,9 @@ export async function sendMail(m: Mail) {
   }
 }
 
-/** Fire and forget: the page answers at once, the email follows. */
+/** The page answers at once; the email is sent after the response (and the host waits for it). */
 export function queueMail(m: Mail) {
-  void sendMail(m);
+  after(() => sendMail(m));
 }
 
 /**
@@ -60,7 +61,7 @@ export async function siteUrl() {
 }
 
 /** Staff who receive new-request notices: NOTIFY_EMAIL (comma-separated) or every administrator. */
-export function staffRecipients() {
+export async function staffRecipients() {
   if (process.env.NOTIFY_EMAIL) return process.env.NOTIFY_EMAIL.split(",").map((e) => ({ email: e.trim(), locale: "en" })).filter((e) => e.email);
-  return db.prepare("SELECT email, locale FROM users WHERE role = 'admin'").all() as { email: string; locale: string }[];
+  return db.all<{ email: string; locale: string }>("SELECT email, locale FROM users WHERE role = 'admin'");
 }

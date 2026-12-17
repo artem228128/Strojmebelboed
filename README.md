@@ -66,7 +66,9 @@ CATALOG_MARKUP=1.0
 
 ## Accounts and database
 
-- **Database:** SQLite built into Node 24 (`node:sqlite`), one file at `data/app.db` (set `DATABASE_FILE` to move it). Tables: `users`, `sessions`, `projects`, `requests`. Migrations run on start (`src/lib/server/db.ts`). All SQL is in `src/lib/server/`, so moving to PostgreSQL later means rewriting only those files.
+- **Database:** SQLite through libSQL (`@libsql/client`). Locally one file at `data/app.db` (set `DATABASE_FILE` to move it). On a host, a [Turso](https://turso.tech) database: set `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` (the Turso integration in the Vercel Marketplace adds both). Tables: `users`, `sessions`, `projects`, `requests`, `password_resets`, `email_log`. Migrations run once per server start, in one write transaction (`src/lib/server/db.ts`); the version is kept in `schema_version`. All SQL is in `src/lib/server/`.
+- **Vercel without Turso:** the database falls back to `/tmp/app.db`, which every instance has its own copy of and which is wiped when it stops. Fine for a demo, not for real accounts.
+- **First admin on the hosted database:** register on the site, then `vercel env pull .env.production.local` and `node --env-file=.env.production.local scripts/make-admin.mjs you@example.com`.
 - **Sign-in:** email and password (`/[lang]/register`, `/[lang]/login`). Passwords are hashed with scrypt; the session is a random token in an httpOnly cookie, and only its SHA-256 is stored. Login and registration are rate-limited per IP and email.
 - **Roles:** `client`, `designer`, `technologist`, `admin`. Staff (everyone except clients) see `/[lang]/staff`: all requests, filters, take a request, change its status, open the client's project. Admins also manage roles at `/[lang]/staff/users`.
 - **First administrator:** register on the site, then run
@@ -82,4 +84,4 @@ CATALOG_MARKUP=1.0
 - **Password reset:** "Forgot password?" on the sign-in page → `/[lang]/forgot` → email with a link to `/[lang]/reset`. The link works for one hour and once; using it signs the account out on every other device. The form answers the same whether or not the email has an account.
 - **Emails sent:** password reset; "we received your request" to the client; "new request" to staff (`NOTIFY_EMAIL`, or every admin); a note to the client when staff move a request to *in progress*, *waiting for you*, *done* or *cancelled*. Language: the client's account language for resets, the page the request was sent from for requests.
 - **Sending:** set `SMTP_URL` (see `.env.example`). Without it, every email is saved to `data/outbox/` as an HTML file. Every attempt is recorded in the `email_log` table.
-- **Production:** `SITE_URL` must be set: links in emails are never built from the request's Host header.
+- **Production:** links in emails use `SITE_URL`, or on Vercel the project's production address (`VERCEL_PROJECT_PRODUCTION_URL`, set by Vercel). They are never built from the request's Host header.

@@ -56,11 +56,11 @@ async function Account({ lang, t }: { lang: Locale; t: Dict }) {
       </>
     );
 
-  const projects: CloudProject[] = listProjects(user.id).map((p) => {
+  const projects: CloudProject[] = (await listProjects(user.id)).map((p) => {
     const c = JSON.parse(p.config) as { type?: string; width?: number; height?: number; depth?: number };
     return { id: p.id, name: p.name, type: c.type ?? "", size: `${c.width}×${c.height}×${c.depth} mm`, total: p.total, status: p.status, updatedAt: p.updated_at };
   });
-  const requests = listMyRequests(user);
+  const requests = await listMyRequests(user);
 
   return (
     <>

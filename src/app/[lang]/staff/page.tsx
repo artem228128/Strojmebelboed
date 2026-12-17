@@ -34,8 +34,8 @@ async function Requests({ lang, t, searchParams }: { lang: Locale; t: Dict; sear
   const status = sp.status === "all" ? undefined : REQUEST_STATUSES.includes(sp.status as RequestStatus) ? (sp.status as RequestStatus) : "open";
   const kind = KINDS.includes(sp.kind as RequestKind) ? (sp.kind as RequestKind) : undefined;
   const mine = sp.mine === "1";
-  const rows = listRequests({ status, kind, assignee: mine ? user.id : undefined });
-  const counts = requestCounts();
+  const rows = await listRequests({ status, kind, assignee: mine ? user.id : undefined });
+  const counts = await requestCounts();
   const open = (counts.new ?? 0) + (counts.in_progress ?? 0) + (counts.waiting_client ?? 0);
   const all = Object.values(counts).reduce((a, b) => a + b, 0);
 

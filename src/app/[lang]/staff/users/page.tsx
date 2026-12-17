@@ -25,8 +25,8 @@ export default async function Page({ params }: { params: Promise<{ lang: string 
 async function Users({ lang, t }: { lang: Locale; t: Dict }) {
   const me = await currentUser();
   if (me?.role !== "admin") return <NoAccess lang={lang} t={t} />;
-  const users = listUsers();
-  const lastAdmin = adminCount() <= 1;
+  const users = await listUsers();
+  const lastAdmin = (await adminCount()) <= 1;
   return (
     <>
       <StaffNav lang={lang} t={t} active="users" admin />

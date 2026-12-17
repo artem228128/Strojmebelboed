@@ -12,7 +12,7 @@ const Save = z.object({
 export async function GET() {
   const u = await currentUser();
   if (!u) return Response.json({ error: "auth" }, { status: 401 });
-  return Response.json({ projects: listProjects(u.id).map((p) => ({ ...p, config: JSON.parse(p.config) })) });
+  return Response.json({ projects: (await listProjects(u.id)).map((p) => ({ ...p, config: JSON.parse(p.config) })) });
 }
 
 export async function POST(req: Request) {
@@ -21,7 +21,7 @@ export async function POST(req: Request) {
   const parsed = Save.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "invalid" }, { status: 400 });
   if (JSON.stringify(parsed.data.config).length > 100_000) return Response.json({ error: "too_large" }, { status: 413 });
-  const id = saveProject(u.id, parsed.data);
+  const id = await saveProject(u.id, parsed.data);
   if (!id) return Response.json({ error: "forbidden" }, { status: 403 });
   return Response.json({ id });
 }
