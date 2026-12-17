@@ -70,7 +70,7 @@ async function Body({ params }: { params: P }) {
           )}
         </div>
         <div className="lg:col-span-5 lg:col-start-8">
-          <p className="tnum text-sm text-muted">{t.specs.code} {it.sku} · {it.brand}</p>
+          <p className="tnum text-sm text-muted">{t.specs.code} {it.sku}{it.brand && ` · ${it.brand}`}</p>
           <h1 className="display mt-3 text-[clamp(28px,1.6vw+18px,44px)] leading-[1.05]">{it.name}</h1>
           <p className={`mt-4 flex items-center gap-2 text-sm ${it.inStock ? "text-[#4d6b45]" : "text-muted"}`}>
             <span className={`h-2 w-2 rounded-full ${it.inStock ? "bg-[#4d6b45]" : "bg-muted"}`} aria-hidden />

@@ -37,6 +37,10 @@ const load = () =>
 const translators = new Map<Locale, Translator>();
 const byLang = new WeakMap<Item[], Map<Locale, Item[]>>();
 
+/** The supplier's own house brand: not shown on this site. */
+const HIDDEN_BRAND = /^\s*в[іi]яр\s*$/i;
+const stripBrand = (s: string) => s.replace(/\s*\(в[іi]яр\)/gi, "").trim();
+
 /** The items with names, categories, specs and units in the visitor's language. */
 export async function localize(items: Item[], lang: Locale): Promise<Item[]> {
   let perList = byLang.get(items);
@@ -48,13 +52,13 @@ export async function localize(items: Item[], lang: Locale): Promise<Item[]> {
   const fixed = (map: Record<string, Tr> | undefined, key: string) => map?.[key]?.[lang] || t(key);
   const out = items.map((it) => ({
     ...it,
-    name: t(it.name),
+    name: t(stripBrand(it.name)),
     original: it.name,
-    brand: t(it.brand),
+    brand: HIDDEN_BRAND.test(it.brand) ? "" : t(it.brand),
     unit: UNITS[it.unit]?.[lang] ?? it.unit,
     section: { ...it.section, name: fixed(tr.cats, it.section.name) },
     sub: it.sub ? { ...it.sub, name: fixed(tr.cats, it.sub.name) } : null,
-    specs: it.specs.map(([k, v]) => [fixed(tr.keys, k), t(String(v))] as [string, string]),
+    specs: it.specs.filter(([, v]) => !HIDDEN_BRAND.test(String(v))).map(([k, v]) => [fixed(tr.keys, k), t(String(v))] as [string, string]),
   }));
   if (!perList) byLang.set(items, (perList = new Map()));
   perList.set(lang, out);

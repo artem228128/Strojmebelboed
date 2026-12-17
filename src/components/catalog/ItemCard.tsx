@@ -18,7 +18,7 @@ export function ItemCard({ it, lang, t }: { it: Item; lang: Locale; t: Dict["cat
         <h3 className="line-clamp-2 text-[14px] font-medium leading-snug">
           <Link href={`/${lang}/catalog/p/${it.sku}`} className="after:absolute after:inset-0">{it.name}</Link>
         </h3>
-        <p className="tnum mt-1.5 truncate text-xs text-muted">{it.brand} · {t.specs.code} {it.sku}</p>
+        <p className="tnum mt-1.5 truncate text-xs text-muted">{it.brand && `${it.brand} · `}{t.specs.code} {it.sku}</p>
         <div className="mt-auto flex items-center justify-between gap-3 pt-3">
           <p className="tnum min-w-0 text-[17px] font-semibold tracking-tight">
             {it.price === 0 ? t.free : eur.format(it.price)}

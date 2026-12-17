@@ -160,7 +160,7 @@ export function runQuery(items: Item[], query: Query, lang: Locale) {
   const needle = query.q.trim().toLowerCase();
   const inScope = items.filter((p) => (!query.section || p.section.id === query.section) && (!query.sub || p.sub?.id === query.sub));
   const brandCount = new Map<string, number>();
-  for (const p of inScope) brandCount.set(p.brand, (brandCount.get(p.brand) ?? 0) + 1);
+  for (const p of inScope) if (p.brand) brandCount.set(p.brand, (brandCount.get(p.brand) ?? 0) + 1);
   const brands = [...brandCount.entries()].sort((a, b) => b[1] - a[1]).slice(0, 30).map(([name, count]) => ({ name, count }));
   const list = inScope.filter(
     (p) => (!query.brands.length || query.brands.includes(p.brand)) && (!query.stock || p.inStock) && (!needle || p.name.toLowerCase().includes(needle) || p.sku === needle || p.brand.toLowerCase().includes(needle) || !!p.original?.toLowerCase().includes(needle)),
