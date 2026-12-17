@@ -3,6 +3,7 @@ import { useSyncExternalStore } from "react";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { DEFAULT_CONFIG, normalizeConfig } from "./engine";
+import { DEMO_SET, type MaterialSet } from "./materials";
 import type { Config, Section } from "./types";
 
 export interface Project {
@@ -12,8 +13,13 @@ export interface Project {
   updatedAt: number;
 }
 
+// The material set the page loaded (the real catalogue); demo until then.
+let M: MaterialSet = DEMO_SET;
+
 interface State {
   config: Config;
+  /** Called once by the configurator page with the catalogue's materials. */
+  loadMaterials: (m: MaterialSet) => void;
   projectId: string | null;
   projects: Project[];
   set: (c: Partial<Config>) => void;
@@ -32,8 +38,13 @@ export const useConfigurator = create<State>()(
       config: DEFAULT_CONFIG,
       projectId: null,
       projects: [],
-      set: (c) => set({ config: normalizeConfig({ ...get().config, ...c }) }),
-      replace: (c) => set({ config: normalizeConfig(c), projectId: null }),
+      loadMaterials: (m) => {
+        if (M === m) return;
+        M = m;
+        set({ config: normalizeConfig(get().config, M) });
+      },
+      set: (c) => set({ config: normalizeConfig({ ...get().config, ...c }, M) }),
+      replace: (c) => set({ config: normalizeConfig(c, M), projectId: null }),
       setSection: (i, s) => {
         const sections = get().config.sections.map((x, k) => (k === i ? { ...x, ...s } : x));
         get().set({ sections });
@@ -59,7 +70,7 @@ export const useConfigurator = create<State>()(
       },
       load: (id) => {
         const p = get().projects.find((x) => x.id === id);
-        if (p) set({ config: normalizeConfig(p.config), projectId: id });
+        if (p) set({ config: normalizeConfig(p.config, M), projectId: id });
       },
       remove: (id) => set({ projects: get().projects.filter((p) => p.id !== id), projectId: get().projectId === id ? null : get().projectId }),
     }),

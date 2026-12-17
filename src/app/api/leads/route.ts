@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { quote } from "@/lib/configurator/engine";
 import { normalizeConfig } from "@/lib/configurator/engine";
+import { getMaterials } from "@/lib/configurator/materials.server";
 import { currentUser } from "@/lib/server/auth";
 import { createRequest, saveProject } from "@/lib/server/repo";
 import { isLocale } from "@/i18n/dict";
@@ -45,8 +46,9 @@ export async function POST(req: Request) {
   let projectId: string | null = null;
   const cfg = (d.project as { config?: unknown } | undefined)?.config;
   if (user && d.kind === "configurator" && cfg && typeof cfg === "object") {
-    const config = normalizeConfig(cfg as Parameters<typeof normalizeConfig>[0]);
-    projectId = await saveProject(user.id, { id: d.projectId ?? undefined, name: `${config.type} ${config.width}×${config.height}`, config, total: quote(config).total });
+    const m = await getMaterials(localeOf(req));
+    const config = normalizeConfig(cfg as Parameters<typeof normalizeConfig>[0], m);
+    projectId = await saveProject(user.id, { id: d.projectId ?? undefined, name: `${config.type} ${config.width}×${config.height}`, config, total: quote(config, m).total });
   }
 
   const { kind, name, email, phone, city, message, projectId: _p, ...rest } = d;

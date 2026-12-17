@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Configurator } from "@/components/configurator/Configurator";
-import { getDict, type Locale } from "@/i18n/dict";
+import { getDict, isLocale, type Locale } from "@/i18n/dict";
+import { getMaterials } from "@/lib/configurator/materials.server";
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
   return { title: getDict((await params).lang).cfg.title };
@@ -9,7 +10,9 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
 
 async function WithPreset({ lang, searchParams }: { lang: string; searchParams: Promise<{ preset?: string; decor?: string; project?: string }> }) {
   const { preset, decor, project } = await searchParams;
-  return <Configurator lang={lang as Locale} t={getDict(lang)} preset={preset} decor={decor} project={project} />;
+  const l = (isLocale(lang) ? lang : "nl") as Locale;
+  const materials = await getMaterials(l);
+  return <Configurator lang={l} t={getDict(lang)} preset={preset} decor={decor} project={project} materials={materials} />;
 }
 
 export default async function Page({ params, searchParams }: { params: Promise<{ lang: string }>; searchParams: Promise<{ preset?: string; decor?: string; project?: string }> }) {

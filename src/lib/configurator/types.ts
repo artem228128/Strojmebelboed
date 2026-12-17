@@ -21,6 +21,8 @@ export interface Config {
   handle: HandleType;
   plinth: boolean;
   lighting: boolean;
+  /** Chosen catalogue product per hardware slot (for runners: the product line). Empty: the default. */
+  hw?: Partial<Record<string, string>>;
 }
 
 export interface Part {
@@ -30,14 +32,21 @@ export interface Part {
   width: number; // mm
   thickness: number; // mm
   qty: number;
+  edgeL: 0 | 1 | 2; // long sides with edge banding
+  edgeW: 0 | 1 | 2; // short sides with edge banding
   edge: number; // metres of edge banding per piece
+  front?: boolean; // a front: thick edge band
 }
 
 export interface HardwareItem {
-  id: string;
+  id: string; // slot
+  sku: string | null; // catalogue product; null when priced as an estimate
   name: string;
-  qty: number;
-  unitPrice: number;
+  qty: number; // in the unit it is sold in
+  unit: string;
+  unitPrice: number; // cost per unit, EUR excl. VAT
+  price: number; // shop price per unit incl. VAT
+  image: string | null;
 }
 
 export interface Issue {

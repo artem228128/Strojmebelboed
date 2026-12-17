@@ -1,14 +1,18 @@
 "use client";
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
-import { DECORS, decorById } from "@/lib/configurator/catalog";
 import { FILLS, LIMITS, PRESETS, hardware, parts, quote, validate } from "@/lib/configurator/engine";
+import { boardById, type MaterialSet, type Slot } from "@/lib/configurator/materials";
 import { useMe } from "@/components/auth/useMe";
 import { useConfigurator, useHydrated } from "@/lib/configurator/store";
 import type { Config, DoorType, HandleType } from "@/lib/configurator/types";
 import { fmt, type Dict, type Locale } from "@/i18n/dict";
 import { AiAssistant } from "./AiAssistant";
+import { DecorPicker } from "./DecorPicker";
+import { HardwarePicker } from "./HardwarePicker";
 import { SendDialog } from "./SendDialog";
+import { SpecOutput } from "./SpecOutput";
+import { lookOf } from "./Viewer";
 
 const Viewer = dynamic(() => import("./Viewer").then((m) => m.Viewer), {
   ssr: false,
@@ -17,9 +21,18 @@ const Viewer = dynamic(() => import("./Viewer").then((m) => m.Viewer), {
 
 const eur = (v: number, lang: string) => new Intl.NumberFormat(lang, { style: "currency", currency: "EUR" }).format(v);
 
-type Tab = "size" | "layout" | "fronts" | "materials" | "extras";
+type Tab = "size" | "layout" | "fronts" | "materials" | "hardware" | "extras";
 
-export function Configurator({ lang, t, preset, decor, project }: { lang: Locale; t: Dict; preset?: string; decor?: string; project?: string }) {
+// Units as the catalogue sells them, in the visitor's language.
+const UNIT: Record<string, Record<Locale, string>> = {
+  лист: { en: "sheet", nl: "plaat", es: "tablero", ru: "лист" },
+  "м.п.": { en: "m", nl: "m", es: "m", ru: "м" },
+  шт: { en: "pc", nl: "st.", es: "ud.", ru: "шт." },
+  "к-т": { en: "set", nl: "set", es: "juego", ru: "компл." },
+  "уп.": { en: "pack", nl: "pak", es: "paquete", ru: "уп." },
+};
+
+export function Configurator({ lang, t, preset, decor, project, materials: M }: { lang: Locale; t: Dict; preset?: string; decor?: string; project?: string; materials: MaterialSet }) {
   const s = useConfigurator();
   const c = s.config;
   const mounted = useHydrated();
@@ -30,9 +43,12 @@ export function Configurator({ lang, t, preset, decor, project }: { lang: Locale
   const [sendOpen, setSendOpen] = useState(false);
 
   useEffect(() => {
-    if (preset && PRESETS[preset]) useConfigurator.getState().replace(PRESETS[preset]);
-    if (decor && DECORS.some((d) => d.id === decor)) useConfigurator.getState().set({ frontDecor: decor });
-  }, [preset, decor]);
+    const st = useConfigurator.getState();
+    st.loadMaterials(M);
+    if (preset && PRESETS[preset]) st.replace(PRESETS[preset]);
+    const b = decor ? M.boards.find((x) => x.sku === decor) : null;
+    if (b) st.set(b.usage.includes("front") ? { frontDecor: b.sku } : { bodyDecor: b.sku });
+  }, [preset, decor, M]);
 
   // ?project=<id> opens a project saved in the account.
   useEffect(() => {
@@ -51,10 +67,12 @@ export function Configurator({ lang, t, preset, decor, project }: { lang: Locale
     };
   }, [project]);
 
-  const issues = useMemo(() => validate(c), [c]);
-  const q = useMemo(() => quote(c), [c]);
-  const P = useMemo(() => parts(c), [c]);
-  const H = useMemo(() => hardware(c), [c]);
+  const issues = useMemo(() => validate(c, M), [c, M]);
+  const q = useMemo(() => quote(c, M), [c, M]);
+  const P = useMemo(() => parts(c, M), [c, M]);
+  const H = useMemo(() => hardware(c, M), [c, M]);
+  const looks = useMemo(() => ({ body: lookOf(boardById(M, c.bodyDecor)), front: lookOf(boardById(M, c.frontDecor)) }), [M, c.bodyDecor, c.frontDecor]);
+  const unit = (u: string) => UNIT[u]?.[lang] ?? u;
   const hasErrors = issues.some((i) => i.level === "error");
 
   if (!mounted) return <div className="h-[70vh] animate-pulse bg-cream" />;
@@ -102,7 +120,7 @@ export function Configurator({ lang, t, preset, decor, project }: { lang: Locale
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div className="relative h-[52svh] min-h-[340px] min-w-0 overflow-hidden rounded-[var(--radius-lg)] bg-[#efe9e0] lg:h-[640px]">
-          <Viewer config={c} doorsOpen={doorsOpen} />
+          <Viewer config={c} looks={looks} doorsOpen={doorsOpen} />
           {c.doors !== "none" && (
             <button onClick={() => setDoorsOpen(!doorsOpen)} className="absolute left-4 top-4 btn-ghost !min-h-10 bg-white/90 backdrop-blur">
               {doorsOpen ? t.cfg.showDoors : t.cfg.hideDoors}
@@ -169,9 +187,12 @@ export function Configurator({ lang, t, preset, decor, project }: { lang: Locale
             )}
             {tab === "materials" && (
               <>
-                <DecorPicker label={t.cfg.body} value={c.bodyDecor} usage="body" onChange={(v) => s.set({ bodyDecor: v })} />
-                <DecorPicker label={t.cfg.front} value={c.frontDecor} usage="front" onChange={(v) => s.set({ frontDecor: v })} />
+                <DecorPicker m={M} label={t.cfg.body} usage="body" value={c.bodyDecor} onChange={(v) => s.set({ bodyDecor: v })} t={t.cfg} lang={lang} />
+                <DecorPicker m={M} label={t.cfg.front} usage="front" value={c.frontDecor} onChange={(v) => s.set({ frontDecor: v })} t={t.cfg} lang={lang} />
               </>
+            )}
+            {tab === "hardware" && (
+              <HardwarePicker m={M} c={c} items={H} onChange={(slot: Slot, v: string) => s.set({ hw: { ...c.hw, [slot]: v } })} lang={lang} t={t.cfg} unit={unit} />
             )}
             {tab === "extras" && (
               <>
@@ -218,42 +239,7 @@ export function Configurator({ lang, t, preset, decor, project }: { lang: Locale
         </div>
       </div>
 
-      <details className="mt-5 card p-5" open>
-        <summary className="cursor-pointer display text-2xl">{t.cfg.spec}</summary>
-        <div className="mt-4 grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <div className="-mx-5 min-w-0 overflow-x-auto px-5">
-          <table className="w-full min-w-[480px] text-sm">
-            <caption className="mb-2 text-left font-medium">{t.cfg.parts}</caption>
-            <thead className="text-left text-xs text-muted">
-              <tr><th className="py-1">#</th><th></th><th>{t.cfg.material}</th><th>{t.cfg.dims}</th><th className="text-right">{t.cfg.qty}</th></tr>
-            </thead>
-            <tbody>
-              {P.map((p, i) => (
-                <tr key={i} className="border-t border-line">
-                  <td className="py-1 text-muted">{i + 1}</td>
-                  <td>{p.name}</td>
-                  <td>{p.material === "hdf" ? "HDF 4 mm" : decorById(p.material).supplierCode}</td>
-                  <td>{Math.round(p.length)} × {Math.round(p.width)} × {p.thickness}</td>
-                  <td className="text-right">{p.qty}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          </div>
-          <table className="w-full self-start text-sm">
-            <caption className="mb-2 text-left font-medium">{t.cfg.hardwareTitle}</caption>
-            <tbody>
-              {H.map((h) => (
-                <tr key={h.id} className="border-t border-line">
-                  <td className="py-1">{h.name}</td>
-                  <td className="text-right">{h.qty}</td>
-                  <td className="text-right text-muted">{eur(h.qty * h.unitPrice, lang)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </details>
+      <SpecOutput c={c} m={M} P={P} H={H} t={t.cfg} lang={lang} unit={unit} />
 
       {sendOpen && <SendDialog t={t.cfg} hasErrors={hasErrors} onClose={() => setSendOpen(false)} payload={{ config: c, quote: q }} projectId={s.projectId} />}
     </div>
@@ -309,21 +295,5 @@ function Toggle({ label, value, onChange }: { label: string; value: boolean; onC
       <span className="text-sm">{label}</span>
       <input type="checkbox" className="h-5 w-5 accent-[var(--oak)]" checked={value} onChange={(e) => onChange(e.target.checked)} />
     </label>
-  );
-}
-
-function DecorPicker({ label, value, usage, onChange }: { label: string; value: string; usage: "body" | "front"; onChange: (v: string) => void }) {
-  return (
-    <div>
-      <span className="label">{label}</span>
-      <div className="grid grid-cols-3 gap-2">
-        {DECORS.filter((d) => d.usage.includes(usage)).map((d) => (
-          <button key={d.id} onClick={() => onChange(d.id)} title={`${d.name} · ${d.supplierCode}`} className={`overflow-hidden rounded-[var(--radius-sm)] border text-left ${value === d.id ? "border-oak ring-2 ring-oak/30" : "border-line"}`}>
-            <span className="block h-12" style={{ background: d.color }} />
-            <span className="block truncate px-1.5 py-1 text-[11px]">{d.name}</span>
-          </button>
-        ))}
-      </div>
-    </div>
   );
 }

@@ -1,4 +1,6 @@
-import { DECORS, EDGE_PRICE_PER_M, HANDLES, HARDWARE, HDF_PRICE_PER_M2, PRICING, decorById } from "./catalog";
+import { PRICING } from "./catalog";
+import { DEMO_SET, SLOTS, boardById, resolveBoardId, runnerFamily, type Board, type HwOption, type MaterialSet, type Slot } from "./materials";
+import { nest, type Sheet } from "./nesting";
 import type { Config, FillType, HardwareItem, Issue, Part, Quote, Section } from "./types";
 
 export const T = 18; // board thickness, mm
@@ -77,8 +79,20 @@ export const PRESETS: Record<string, Config> = {
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
+/** The boards a fresh design starts with: a white carcass and an oak front that are in stock. */
+export function defaultBoards(m: MaterialSet) {
+  const pick = (usage: "body" | "front", codes: string[], test: (b: Board) => boolean) =>
+    m.boards.find((b) => b.code && codes.includes(b.code) && b.usage.includes(usage) && b.inStock && b.edge) ??
+    m.boards.find((b) => b.usage.includes(usage) && b.inStock && b.edge && test(b)) ??
+    m.boards.find((b) => b.usage.includes(usage))!;
+  return {
+    body: pick("body", ["W980", "0110", "8681", "W1000"], (b) => b.shade === "Білий"),
+    front: pick("front", ["H3303", "H1180", "H3309", "K355", "H1145"], (b) => b.group === "wood"),
+  };
+}
+
 /** Bring any (e.g. AI-generated) config into the allowed numeric ranges and known ids. */
-export function normalizeConfig(c: Partial<Config>): Config {
+export function normalizeConfig(c: Partial<Config>, m: MaterialSet = DEMO_SET): Config {
   const base = PRESETS[c.type ?? "wardrobe"] ?? DEFAULT_CONFIG;
   const sections = (c.sections?.length ? c.sections : base.sections)
     .slice(0, LIMITS.sections[1])
@@ -87,7 +101,16 @@ export function normalizeConfig(c: Partial<Config>): Config {
       shelves: Math.round(clamp(Number(s.shelves ?? 0), ...LIMITS.shelves)),
       drawers: Math.round(clamp(Number(s.drawers ?? 0), ...LIMITS.drawers)),
     }));
-  const decorIds = DECORS.map((d) => d.id);
+  const def = defaultBoards(m);
+  // Without the catalogue loaded, a catalogue id is kept as it is.
+  const keep = (id: unknown) => (!m.real && typeof id === "string" && /^\d{1,9}$/.test(id) ? id : undefined);
+  const board = (id: string | undefined, usage: "body" | "front", fallback: string, demo: string) =>
+    resolveBoardId(m, id, usage) ?? keep(id) ?? resolveBoardId(m, demo, usage) ?? fallback;
+  const hw: Partial<Record<string, string>> = {};
+  for (const k of SLOTS) {
+    const v = c.hw?.[k];
+    if (typeof v === "string" && v.length < 200) hw[k] = v;
+  }
   return {
     type: c.type && c.type in PRESETS ? c.type : base.type,
     width: Math.round(clamp(Number(c.width ?? base.width), ...LIMITS.width)),
@@ -95,11 +118,12 @@ export function normalizeConfig(c: Partial<Config>): Config {
     depth: Math.round(clamp(Number(c.depth ?? base.depth), ...LIMITS.depth)),
     sections,
     doors: c.doors && ["hinged", "sliding", "none"].includes(c.doors) ? c.doors : base.doors,
-    bodyDecor: c.bodyDecor && decorIds.includes(c.bodyDecor) ? c.bodyDecor : base.bodyDecor,
-    frontDecor: c.frontDecor && decorIds.includes(c.frontDecor) ? c.frontDecor : base.frontDecor,
-    handle: c.handle && c.handle in HANDLES ? c.handle : base.handle,
+    bodyDecor: board(c.bodyDecor, "body", def.body.sku, base.bodyDecor),
+    frontDecor: board(c.frontDecor, "front", def.front.sku, base.frontDecor),
+    handle: c.handle && ["bar", "knob", "gola", "push"].includes(c.handle) ? c.handle : base.handle,
     plinth: c.plinth ?? base.plinth,
     lighting: c.lighting ?? base.lighting,
+    hw,
   };
 }
 
@@ -204,7 +228,7 @@ export function layout(c: Config): Layout {
 
 // ---------- validation ----------
 
-export function validate(c: Config): Issue[] {
+export function validate(c: Config, m: MaterialSet = DEMO_SET): Issue[] {
   const issues: Issue[] = [];
   const L = layout(c);
   const err = (code: string, params?: Issue["params"]) => issues.push({ level: "error", code, params });
@@ -232,38 +256,55 @@ export function validate(c: Config): Issue[] {
   if (c.doors === "hinged" && L.carcassH > 2400) warn("tallDoor");
   if (c.type === "wardrobe" && c.depth < 450) warn("shallowWardrobe");
   if (c.height / c.depth > 6 && c.height > 1800) warn("wallFixing");
+  const P = parts(c, m);
+  for (const s of sheetsOf(c, m, P))
+    for (const i of s.misfit) err("partTooBig", { part: P[i].name, l: Math.round(P[i].length), w: Math.round(P[i].width), sl: s.L, sw: s.W });
+  for (const id of [c.bodyDecor, c.frontDecor]) {
+    const b = boardById(m, id);
+    if (m.real && !b.inStock) warn("boardOnOrder", { board: b.name });
+  }
   return issues;
 }
 
 // ---------- specification ----------
 
-export function parts(c: Config): Part[] {
+const piece = (p: Omit<Part, "edge">): Part => ({ ...p, edge: (p.edgeL * p.length + p.edgeW * p.width) / 1000 });
+
+export function parts(c: Config, m: MaterialSet = DEMO_SET): Part[] {
   const L = layout(c);
   const D = c.depth - BACK_T;
   const innerD = c.doors === "sliding" ? D - 100 : D;
   const out: Part[] = [];
-  const add = (p: Part) => p.qty > 0 && out.push(p);
+  const add = (p: Omit<Part, "edge">) => p.qty > 0 && out.push(piece(p));
   const n = c.sections.length;
+  const bt = boardById(m, c.bodyDecor).T;
+  const ft = boardById(m, c.frontDecor).T;
 
-  add({ name: "Side panel", material: c.bodyDecor, length: L.carcassH, width: D, thickness: T, qty: n + 1, edge: L.carcassH / 1000 });
+  add({ name: "Side panel", material: c.bodyDecor, length: L.carcassH, width: D, thickness: bt, qty: n + 1, edgeL: 1, edgeW: 0 });
   L.sections.forEach((s, i) => {
     const w = Math.round(s.width);
-    add({ name: `Top / bottom S${i + 1}`, material: c.bodyDecor, length: w, width: D, thickness: T, qty: 2, edge: w / 1000 });
+    add({ name: `Top / bottom S${i + 1}`, material: c.bodyDecor, length: w, width: D, thickness: bt, qty: 2, edgeL: 1, edgeW: 0 });
     if (s.shelves.length)
-      add({ name: `Shelf S${i + 1}`, material: c.bodyDecor, length: w - 2, width: innerD - 20, thickness: T, qty: s.shelves.length, edge: w / 1000 });
+      add({ name: `Shelf S${i + 1}`, material: c.bodyDecor, length: w - 2, width: innerD - 20, thickness: bt, qty: s.shelves.length, edgeL: 1, edgeW: 0 });
     if (s.drawers.length) {
       const boxW = w - 26;
-      const boxD = Math.min(innerD - 30, 500);
+      const boxD = drawerDepth(innerD);
       const sideH = Math.max(80, Math.min(s.drawers[0].h - 60, 160));
-      add({ name: `Drawer side S${i + 1}`, material: c.bodyDecor, length: boxD, width: sideH, thickness: 16, qty: 2 * s.drawers.length, edge: boxD / 1000 });
-      add({ name: `Drawer front/back S${i + 1}`, material: c.bodyDecor, length: boxW - 32, width: sideH, thickness: 16, qty: 2 * s.drawers.length, edge: 0 });
-      add({ name: `Drawer bottom S${i + 1}`, material: "hdf", length: boxW, width: boxD, thickness: BACK_T, qty: s.drawers.length, edge: 0 });
+      add({ name: `Drawer side S${i + 1}`, material: c.bodyDecor, length: boxD, width: sideH, thickness: bt, qty: 2 * s.drawers.length, edgeL: 1, edgeW: 0 });
+      add({ name: `Drawer front/back S${i + 1}`, material: c.bodyDecor, length: boxW - 2 * bt, width: sideH, thickness: bt, qty: 2 * s.drawers.length, edgeL: 1, edgeW: 0 });
+      add({ name: `Drawer bottom S${i + 1}`, material: "hdf", length: boxW, width: boxD, thickness: BACK_T, qty: s.drawers.length, edgeL: 0, edgeW: 0 });
       if (s.drawerFronts)
-        add({ name: `Drawer face S${i + 1}`, material: c.frontDecor, length: w + 2 * T - DOOR_GAP, width: Math.round(s.drawers[0].h + (2 * T) / s.drawers.length - DOOR_GAP), thickness: T, qty: s.drawers.length, edge: (2 * (w + 2 * T + s.drawers[0].h)) / 1000 });
+        add({ name: `Drawer face S${i + 1}`, material: c.frontDecor, length: w + 2 * T - DOOR_GAP, width: Math.round(s.drawers[0].h + (2 * T) / s.drawers.length - DOOR_GAP), thickness: ft, qty: s.drawers.length, edgeL: 2, edgeW: 2, front: true });
     }
   });
-  add({ name: "Back panel", material: "hdf", length: L.carcassH - 4, width: c.width - 4, thickness: BACK_T, qty: 1, edge: 0 });
-  if (c.plinth) add({ name: "Plinth board", material: c.bodyDecor, length: c.width, width: PLINTH_H - 10, thickness: T, qty: 1, edge: c.width / 1000 });
+  // One back panel per section, joined on the partitions: a whole-width back would not fit an HDF sheet.
+  const backs = new Map<number, number>();
+  for (const s of L.sections) {
+    const w = Math.round(s.width + T - 4);
+    backs.set(w, (backs.get(w) ?? 0) + 1);
+  }
+  for (const [w, qty] of backs) add({ name: "Back panel", material: "hdf", length: L.carcassH - 4, width: w, thickness: BACK_T, qty, edgeL: 0, edgeW: 0 });
+  if (c.plinth) add({ name: "Plinth board", material: c.bodyDecor, length: c.width, width: PLINTH_H - 10, thickness: bt, qty: 1, edgeL: 1, edgeW: 0 });
   const leafGroups = new Map<string, { w: number; h: number; qty: number }>();
   L.leaves.forEach((l) => {
     const k = `${Math.round(l.w)}x${Math.round(l.h)}`;
@@ -272,61 +313,157 @@ export function parts(c: Config): Part[] {
     leafGroups.set(k, g);
   });
   leafGroups.forEach((g) =>
-    add({ name: c.doors === "sliding" ? "Sliding door leaf" : "Door", material: c.frontDecor, length: g.h, width: g.w, thickness: T, qty: g.qty, edge: (2 * (g.w + g.h)) / 1000 }),
+    add({ name: c.doors === "sliding" ? "Sliding door leaf" : "Door", material: c.frontDecor, length: g.h, width: g.w, thickness: ft, qty: g.qty, edgeL: 2, edgeW: 2, front: true }),
   );
   return out;
 }
 
-export function hardware(c: Config): HardwareItem[] {
+const drawerDepth = (innerD: number) => Math.min(innerD - 30, 500);
+
+// ---------- hardware ----------
+
+const best = (opts: HwOption[]) => opts[0];
+
+/** The product chosen for a slot, or the default (the catalogue lists in stock first, then cheapest). */
+export function pick(m: MaterialSet, c: Config, slot: Slot): HwOption {
+  const opts = m.hw[slot];
+  return opts.find((o) => o.sku && o.sku === c.hw?.[slot]) ?? best(opts);
+}
+
+/** Runner product lines with the lengths each comes in. */
+export function runnerLines(m: MaterialSet) {
+  const lines = new Map<string, HwOption[]>();
+  for (const o of m.hw.runner) {
+    if (!o.len) continue;
+    const k = runnerFamily(o);
+    lines.set(k, [...(lines.get(k) ?? []), o]);
+  }
+  return [...lines.entries()]
+    .map(([name, opts]) => ({ name, opts: opts.sort((a, b) => (a.len ?? 0) - (b.len ?? 0)), inStock: opts.filter((o) => o.inStock).length }))
+    .sort((a, b) => b.inStock - a.inStock || b.opts.length - a.opts.length);
+}
+
+function runnerFor(m: MaterialSet, c: Config, depth: number): HwOption {
+  const lines = runnerLines(m);
+  if (!lines.length) return best(m.hw.runner);
+  const line = lines.find((l) => l.name === c.hw?.runner) ?? lines[0];
+  const fit = line.opts.filter((o) => (o.len ?? 0) <= depth);
+  return fit[fit.length - 1] ?? line.opts[0];
+}
+
+export function hardware(c: Config, m: MaterialSet = DEMO_SET): HardwareItem[] {
   const L = layout(c);
   const items: HardwareItem[] = [];
-  const add = (id: keyof typeof HARDWARE, qty: number) =>
-    qty > 0 && items.push({ id, name: HARDWARE[id].name, qty: Math.ceil(qty * 10) / 10, unitPrice: HARDWARE[id].price });
+  const push = (slot: Slot, o: HwOption, qty: number) => {
+    if (!(qty > 0)) return;
+    const existing = items.find((x) => x.id === slot && x.sku === o.sku && x.name === o.name);
+    if (existing) existing.qty += qty;
+    else items.push({ id: slot, sku: o.sku, name: o.name, qty, unit: o.unit, unitPrice: o.cost, price: o.price, image: o.image });
+  };
+  /** Metres of a profile or rail: by the metre, or whole bars of the length it is sold in. */
+  const run = (slot: Slot, metres: number) => {
+    const o = pick(m, c, slot);
+    if (metres <= 0) return;
+    if (o.unit === "м.п." || !o.len) push(slot, o, Math.ceil(metres * 10) / 10);
+    else push(slot, o, Math.ceil((metres * 1000) / o.len));
+  };
+  const each = (slot: Slot, qty: number) => push(slot, pick(m, c, slot), Math.ceil(qty));
 
   const hingesPerLeaf = (h: number) => (h <= 900 ? 2 : h <= 1600 ? 3 : h <= 2000 ? 4 : 5);
-  if (c.doors === "hinged") add("hinge", L.leaves.reduce((a, l) => a + hingesPerLeaf(l.h), 0));
+  if (c.doors === "hinged") each("hinge", L.leaves.reduce((a, l) => a + hingesPerLeaf(l.h), 0));
   if (c.doors === "sliding") {
-    add("sliding", (c.width / 1000) * 2);
-    add("slidingDoorKit", L.leaves.length);
+    run("track", (c.width / 1000) * 2);
+    each("rollers", L.leaves.length);
   }
-  const drawers = L.sections.reduce((a, s) => a + s.drawers.length, 0);
-  add("runner", drawers);
-  add("rod", L.sections.reduce((a, s) => a + (s.rod !== null ? s.width / 1000 : 0), 0));
-  add("shelfPin", L.sections.reduce((a, s) => a + s.shelves.length, 0));
-  const partCount = parts(c).reduce((a, p) => a + p.qty, 0);
-  add("confirmat", Math.ceil((partCount * 4) / 10));
-  if (c.plinth) add("leg", (Math.ceil(c.width / 600) + 1) * 2);
-  if (c.lighting) add("led", c.width / 1000);
+  const innerD = c.doors === "sliding" ? c.depth - BACK_T - 100 : c.depth - BACK_T;
+  for (const s of L.sections) for (let k = 0; k < s.drawers.length; k++) push("runner", runnerFor(m, c, drawerDepth(innerD)), 1);
+  run("rod", L.sections.reduce((a, s) => a + (s.rod !== null ? s.width / 1000 : 0), 0));
+  each("pin", 4 * L.sections.reduce((a, s) => a + s.shelves.length, 0));
+  each("screw", 4 * parts(c, m).reduce((a, p) => a + (p.material === "hdf" ? 0 : p.qty), 0));
+  if (c.plinth) each("leg", (Math.ceil(c.width / 600) + 1) * 2);
+  if (c.lighting) {
+    const metres = L.sections.reduce((a, s) => a + (s.width - 60) / 1000, 0);
+    run("ledStrip", metres);
+    run("ledProfile", metres);
+  }
 
   const fronts = L.leaves.length + L.sections.reduce((a, s) => a + (s.drawerFronts ? s.drawers.length : 0), 0);
-  if (c.doors !== "none" || fronts > 0) {
-    const h = HANDLES[c.handle];
-    const qty = c.handle === "gola" ? c.width / 1000 : c.doors === "sliding" ? L.leaves.length : fronts;
-    if (qty > 0) items.push({ id: `handle-${c.handle}`, name: h.name, qty: Math.ceil(qty * 10) / 10, unitPrice: h.price });
+  if (fronts > 0) {
+    if (c.handle === "gola") run("gola", c.width / 1000);
+    else if (c.handle === "push") {
+      if (c.doors !== "sliding") each("push", fronts);
+    } else each(c.handle, c.doors === "sliding" ? L.leaves.length : fronts);
   }
   return items;
 }
 
-export function quote(c: Config): Quote {
-  const P = parts(c);
-  const area = (p: Part) => (p.length * p.width * p.qty) / 1e6;
+// ---------- sheets ----------
+
+export interface MaterialSheets {
+  material: string; // board sku or "hdf"
+  board: Board | null;
+  L: number;
+  W: number;
+  sheets: Sheet[];
+  misfit: number[]; // part indexes too big for the sheet
+  parts: number[]; // part indexes cut from this material
+}
+
+/** Every material's cutting map: how many sheets, and where each part sits. */
+export function sheetsOf(c: Config, m: MaterialSet = DEMO_SET, P: Part[] = parts(c, m)): MaterialSheets[] {
+  const by = new Map<string, number[]>();
+  P.forEach((p, i) => by.set(p.material, [...(by.get(p.material) ?? []), i]));
+  return [...by.entries()].map(([material, idx]) => {
+    const board = material === "hdf" ? null : boardById(m, material);
+    const L = board ? board.L : m.hdf.L;
+    const W = board ? board.W : m.hdf.W;
+    const grain = !!board && board.group !== "uni";
+    const { sheets, misfit } = nest(
+      idx.map((i) => ({ id: i, length: P[i].length, width: P[i].width, qty: P[i].qty })),
+      L,
+      W,
+      grain,
+    );
+    return { material, board, L, W, sheets, misfit, parts: idx };
+  });
+}
+
+/** Metres of edge band per board, thin for the carcass and thick for fronts, with 10 % for trimming. */
+export function edgesOf(P: Part[], m: MaterialSet) {
+  const out = new Map<string, { board: Board; front: boolean; metres: number }>();
+  for (const p of P) {
+    if (p.material === "hdf" || !p.edge) continue;
+    const k = `${p.material}|${p.front ? 1 : 0}`;
+    const e = out.get(k) ?? { board: boardById(m, p.material), front: !!p.front, metres: 0 };
+    e.metres += p.edge * p.qty * 1.1;
+    out.set(k, e);
+  }
+  return [...out.values()].map((e) => {
+    const ref = e.front ? e.board.edge?.front ?? e.board.edge?.body : e.board.edge?.body ?? e.board.edge?.front;
+    return { ...e, metres: Math.ceil(e.metres), ref: ref ?? null, cost: ref?.cost ?? m.edgeFallback.cost, price: ref?.price ?? m.edgeFallback.price };
+  });
+}
+
+export function quote(c: Config, m: MaterialSet = DEMO_SET): Quote {
+  const P = parts(c, m);
+  const maps = sheetsOf(c, m, P);
   let board = 0;
   let hdf = 0;
-  let edge = 0;
+  for (const s of maps) {
+    if (s.board) board += s.sheets.length * s.board.cost;
+    else hdf += s.sheets.length * m.hdf.cost;
+  }
+  const edges = edgesOf(P, m);
+  const edgeMetres = edges.reduce((a, e) => a + e.metres, 0);
+  const edgeCost = edges.reduce((a, e) => a + e.metres * e.cost, 0) + edgeMetres * PRICING.edgeServicePerM;
   let cut = 0;
   let drill = 0;
   for (const p of P) {
-    if (p.material === "hdf") hdf += area(p) * HDF_PRICE_PER_M2;
-    else board += area(p) * decorById(p.material).pricePerM2 * (p.thickness / T);
-    edge += p.edge * p.qty;
     cut += ((2 * (p.length + p.width)) / 1000) * p.qty;
     drill += p.qty;
   }
-  board *= PRICING.wasteFactor;
-  hdf *= PRICING.wasteFactor;
-  const edgeCost = edge * (EDGE_PRICE_PER_M + PRICING.edgeServicePerM);
   const ops = cut * PRICING.cutPerM + drill * PRICING.drillPerPart;
-  const hw = hardware(c).reduce((a, h) => a + h.qty * h.unitPrice, 0);
+  const hw = hardware(c, m).reduce((a, h) => a + h.qty * h.unitPrice, 0);
   const production = board + hdf + edgeCost + ops + hw;
   const design = production * PRICING.designFee;
   const packaging = production * PRICING.packaging;
@@ -351,8 +488,46 @@ export function quote(c: Config): Quote {
   return { lines, net, vat, total: r(net + vat) };
 }
 
-export function summary(c: Config): string {
+export interface ShopLine {
+  sku: string;
+  name: string;
+  qty: number;
+  unit: string;
+  price: number; // per unit incl. VAT
+  image: string | null;
+  kind: "board" | "hdf" | "edge" | "hardware";
+}
+
+/** The materials to buy for a self-build: whole sheets, edge band by the metre, hardware. Catalogue products only. */
+export function shoppingList(c: Config, m: MaterialSet = DEMO_SET): { lines: ShopLine[]; missing: string[] } {
+  const P = parts(c, m);
+  const lines: ShopLine[] = [];
+  const missing: string[] = [];
+  for (const s of sheetsOf(c, m, P)) {
+    if (s.board) lines.push({ sku: s.board.sku, name: s.board.name, qty: s.sheets.length, unit: "лист", price: s.board.price, image: s.board.image, kind: "board" });
+    else if (m.hdf.sku) lines.push({ sku: m.hdf.sku, name: m.hdf.name, qty: s.sheets.length, unit: "лист", price: m.hdf.price, image: null, kind: "hdf" });
+    else missing.push(m.hdf.name);
+  }
+  for (const e of edgesOf(P, m)) {
+    if (e.ref) lines.push({ sku: e.ref.sku, name: e.ref.name, qty: e.metres, unit: "м.п.", price: e.ref.price, image: null, kind: "edge" });
+    else missing.push(`Edge band · ${e.board.name}`);
+  }
+  for (const h of hardware(c, m)) {
+    if (h.sku) lines.push({ sku: h.sku, name: h.name, qty: h.qty, unit: h.unit, price: h.price, image: h.image, kind: "hardware" });
+    else missing.push(h.name);
+  }
+  // The same product twice (a board for carcass and fronts): one line.
+  const merged = new Map<string, ShopLine>();
+  for (const l of lines) {
+    const x = merged.get(l.sku);
+    if (x) x.qty += l.qty;
+    else merged.set(l.sku, { ...l });
+  }
+  return { lines: [...merged.values()], missing };
+}
+
+export function summary(c: Config, m: MaterialSet = DEMO_SET): string {
   return `${c.type} ${c.width}×${c.height}×${c.depth} mm, ${c.sections.length} sections [${c.sections
     .map((s) => `${s.fill}(shelves ${s.shelves}, drawers ${s.drawers})`)
-    .join(", ")}], doors ${c.doors}, body ${decorById(c.bodyDecor).name}, fronts ${decorById(c.frontDecor).name}, handle ${c.handle}, plinth ${c.plinth}, lighting ${c.lighting}`;
+    .join(", ")}], doors ${c.doors}, body ${boardById(m, c.bodyDecor).name}, fronts ${boardById(m, c.frontDecor).name}, handle ${c.handle}, plinth ${c.plinth}, lighting ${c.lighting}`;
 }

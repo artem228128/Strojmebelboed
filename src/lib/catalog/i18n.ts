@@ -77,3 +77,11 @@ export async function facetSkip(lang: Locale): Promise<Set<string>> {
   skipCache.set(lang, out);
   return out;
 }
+
+/** Translates one catalogue text (a name, a value) into the visitor's language. */
+export async function translatorFor(lang: Locale): Promise<(s: string) => string> {
+  const tr = await load();
+  let t = translators.get(lang);
+  if (!t) translators.set(lang, (t = makeTranslator(tr.words ?? {}, lang)));
+  return (s: string) => t!(stripBrand(s));
+}

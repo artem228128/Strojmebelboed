@@ -28,7 +28,9 @@ async function readSource(): Promise<{ mtime: number; read: () => Promise<string
 // multiplied by the Strojmebelboed markup and shown incl. Dutch VAT 21 %. Set in .env.local.
 const UAH_PER_EUR = Number(process.env.UAH_PER_EUR ?? 48);
 const MARKUP = Number(process.env.CATALOG_MARKUP ?? 1);
-const toEur = (uah: number) => Math.round(((uah / 1.2 / UAH_PER_EUR) * MARKUP * 1.21) * 100) / 100;
+export const toEur = (uah: number) => Math.round(((uah / 1.2 / UAH_PER_EUR) * MARKUP * 1.21) * 100) / 100;
+/** The supplier's price in EUR excl. VAT: what the workshop pays. */
+export const costEur = (uah: number) => Math.round((uah / 1.2 / UAH_PER_EUR) * 100) / 100;
 
 interface Raw {
   url: string;

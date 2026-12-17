@@ -1,9 +1,10 @@
 "use client";
 import { Canvas } from "@react-three/fiber";
 import { Bounds, ContactShadows, Html, OrbitControls } from "@react-three/drei";
-import { useMemo, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import * as THREE from "three";
 import { decorById } from "@/lib/configurator/catalog";
+import type { Board } from "@/lib/configurator/materials";
 import { BACK_T, T, layout } from "@/lib/configurator/engine";
 import type { Config } from "@/lib/configurator/types";
 
@@ -39,22 +40,70 @@ function grainTexture(color: string) {
   return tex;
 }
 
-function useDecorMaterial(id: string) {
-  return useMemo(() => {
-    const d = decorById(id);
-    const woody = /oak|walnut|veneer/.test(d.id);
-    return new THREE.MeshStandardMaterial({
-      color: woody ? "#ffffff" : d.color,
-      map: woody ? grainTexture(d.color) : null,
-      roughness: d.roughness,
-      metalness: 0,
+/** How a decor looks in 3D: its photo when it has one, else its colour (with a drawn grain for wood). */
+export type Look = { color: string; image: string | null; gloss: boolean; wood: boolean };
+
+export const lookOf = (b: Board): Look => ({ color: b.color, image: b.image, gloss: b.gloss, wood: b.group === "wood" });
+const demoLook = (id: string): Look => {
+  const d = decorById(id);
+  return { color: d.color, image: null, gloss: false, wood: /oak|walnut|veneer/.test(d.id) };
+};
+
+const photoCache = new Map<string, Promise<THREE.Texture>>();
+function loadPhoto(src: string) {
+  let hit = photoCache.get(src);
+  if (!hit) {
+    hit = new THREE.TextureLoader().loadAsync(`/api/cfg/texture?src=${encodeURIComponent(src)}`).then((t) => {
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; // mirrored tiles hide the seams
+      t.anisotropy = 8;
+      return t;
     });
-  }, [id]);
+    hit.catch(() => photoCache.delete(src));
+    photoCache.set(src, hit);
+  }
+  return hit;
 }
 
+function useDecorMaterial(look: Look) {
+  const [photo, setPhoto] = useState<{ src: string; tex: THREE.Texture } | null>(null);
+  useEffect(() => {
+    if (!look.image) return;
+    let off = false;
+    const src = look.image;
+    loadPhoto(src).then((tex) => !off && setPhoto({ src, tex }), () => {});
+    return () => {
+      off = true;
+    };
+  }, [look.image]);
+  const tex = photo && photo.src === look.image ? photo.tex : null;
+  return useMemo(() => {
+    const map = tex ?? (look.wood ? grainTexture(look.color) : null);
+    return new THREE.MeshStandardMaterial({
+      color: map ? "#ffffff" : look.color,
+      map,
+      roughness: look.gloss ? 0.18 : 0.62,
+      metalness: 0,
+    });
+  }, [tex, look.color, look.wood, look.gloss]);
+}
+
+const TILE = 1300; // mm of board one decor photo covers
+
 function Box({ w, h, d, x, y, z, m }: { w: number; h: number; d: number; x: number; y: number; z: number; m: THREE.Material }) {
+  const mat = useMemo(() => {
+    const std = m as THREE.MeshStandardMaterial;
+    if (!std.map || !std.map.image || (std.map as THREE.CanvasTexture).isCanvasTexture) return m;
+    const c = std.clone();
+    c.map = std.map.clone();
+    // Grain runs along the longer side of the face we see most.
+    const [a, b] = w >= d ? [w, h] : [d, h];
+    c.map.repeat.set(Math.max(a, 1) / TILE, Math.max(b, 1) / TILE);
+    c.map.needsUpdate = true;
+    return c;
+  }, [m, w, h, d]);
   return (
-    <mesh position={[x * S, y * S, z * S]} material={m} castShadow receiveShadow>
+    <mesh position={[x * S, y * S, z * S]} material={mat} castShadow receiveShadow>
       <boxGeometry args={[Math.max(w, 1) * S, Math.max(h, 1) * S, Math.max(d, 1) * S]} />
     </mesh>
   );
@@ -65,10 +114,10 @@ const dark = new THREE.MeshStandardMaterial({ color: "#2b2b2b", metalness: 0.4, 
 const backMat = new THREE.MeshStandardMaterial({ color: "#d9d3c8", roughness: 0.9 });
 const ledMat = new THREE.MeshStandardMaterial({ color: "#fff6dc", emissive: "#ffe9b0", emissiveIntensity: 2 });
 
-function Furniture({ c, doorsOpen, dims }: { c: Config; doorsOpen: boolean; dims: boolean }) {
+function Furniture({ c, doorsOpen, dims, looks }: { c: Config; doorsOpen: boolean; dims: boolean; looks?: { body: Look; front: Look } }) {
   const L = useMemo(() => layout(c), [c]);
-  const body = useDecorMaterial(c.bodyDecor);
-  const front = useDecorMaterial(c.frontDecor);
+  const body = useDecorMaterial(looks?.body ?? demoLook(c.bodyDecor));
+  const front = useDecorMaterial(looks?.front ?? demoLook(c.frontDecor));
   const glassy = useMemo(() => {
     const m = front.clone();
     m.transparent = true;
@@ -168,7 +217,7 @@ function useReducedMotion() {
   );
 }
 
-export function Viewer({ config, doorsOpen = false, autoRotate = false, dims = true, interactive = true, ground = "#efe9e0", margin = 1.25 }: { config: Config; doorsOpen?: boolean; autoRotate?: boolean; dims?: boolean; interactive?: boolean; ground?: string; margin?: number }) {
+export function Viewer({ config, looks, doorsOpen = false, autoRotate = false, dims = true, interactive = true, ground = "#efe9e0", margin = 1.25 }: { config: Config; looks?: { body: Look; front: Look }; doorsOpen?: boolean; autoRotate?: boolean; dims?: boolean; interactive?: boolean; ground?: string; margin?: number }) {
   const reduced = useReducedMotion();
   const span = Math.max(config.width, config.height) * S;
   return (
@@ -178,7 +227,7 @@ export function Viewer({ config, doorsOpen = false, autoRotate = false, dims = t
       <directionalLight position={[3, 5, 4]} intensity={1.6} castShadow shadow-mapSize={[2048, 2048]} shadow-camera-left={-4} shadow-camera-right={4} shadow-camera-top={4} shadow-camera-bottom={-1} />
       <directionalLight position={[-4, 2, 3]} intensity={0.5} />
       <Bounds key={`${config.type}-${config.sections.length}`} fit clip observe margin={margin} maxDuration={0.6}>
-        <Furniture c={config} doorsOpen={doorsOpen} dims={dims} />
+        <Furniture c={config} doorsOpen={doorsOpen} dims={dims} looks={looks} />
       </Bounds>
       <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <planeGeometry args={[30, 30]} />
