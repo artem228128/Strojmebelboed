@@ -135,12 +135,15 @@ async function Body({ params, searchParams }: { params: Promise<{ lang: string; 
 
         <div id="listing-top" className="min-w-0 scroll-mt-24 lg:col-span-9">
           <div className="flex flex-wrap items-center gap-3">
-            <form action={base} className="flex min-w-0 basis-full gap-2 sm:basis-auto sm:flex-1" role="search">
+            <form action={base} className="flex min-w-0 flex-1 gap-2" role="search">
               {query.sub && <input type="hidden" name="sub" value={query.sub} />}
               <label htmlFor="list-q" className="sr-only">{t.searchLabel}</label>
               <input id="list-q" name="q" type="search" defaultValue={query.q} placeholder={t.search} autoComplete="off" className="field min-w-0" />
               <button type="submit" className="btn-primary">{t.searchLabel}</button>
             </form>
+          </div>
+          <div className="mt-4 flex items-center justify-between gap-3">
+            <p className="tnum text-sm text-muted">{t.count.replace("{n}", num.format(res.total))}</p>
             <SortSelect label={t.sort} value={query.sort} options={SORTS.map((s) => ({ value: s, label: t.sorts[s] }))} />
           </div>
           <PendingArea
@@ -150,7 +153,6 @@ async function Body({ params, searchParams }: { params: Promise<{ lang: string; 
               </ul>
             }
           >
-            <p className="tnum mt-4 text-sm text-muted">{t.count.replace("{n}", num.format(res.total))}</p>
             {res.total === 0 ? (
               <p className="mt-6 rounded-[var(--radius-md)] bg-white p-10 text-center text-muted">{t.empty}</p>
             ) : (
