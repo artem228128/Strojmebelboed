@@ -16,9 +16,9 @@ const NOT_CYR_BEFORE = `(?<![${CYR}'’ʼ])`;
 const NOT_CYR_AFTER = `(?![${CYR}'’ʼ])`;
 
 const LAT: Record<string, string> = {
-  а: "a", б: "b", в: "v", г: "h", ґ: "g", д: "d", е: "e", є: "ie", ж: "zh", з: "z", и: "y", і: "i",
+  а: "a", б: "b", в: "v", г: "g", ґ: "g", д: "d", е: "e", є: "ie", ж: "zh", з: "z", и: "y", і: "i",
   ї: "i", й: "i", к: "k", л: "l", м: "m", н: "n", о: "o", п: "p", р: "r", с: "s", т: "t", у: "u",
-  ф: "f", х: "kh", ц: "ts", ч: "ch", ш: "sh", щ: "shch", ь: "", ю: "iu", я: "ia", ё: "e", ъ: "",
+  ф: "f", х: "kh", ц: "ts", ч: "ch", ш: "sh", щ: "shch", ь: "", ю: "yu", я: "ya", ё: "e", ъ: "",
   ы: "y", э: "e", "'": "", "’": "", "ʼ": "",
 };
 // Capital letters that look like Latin ones: in codes such as "Р2О" or "Н = 100".
@@ -47,6 +47,8 @@ function transliterate(word: string, lang: Lang): string {
     const r = LAT[low] ?? ch;
     out += ch !== low ? r.charAt(0).toUpperCase() + r.slice(1) : r;
   }
+  // Decor names are mostly foreign words spelt in Cyrillic: "Конкордія" → "Konkordia", "Стокгольм" → "Stokgolm".
+  out = out.replace(/iya\b/g, "ia").replace(/iy(?=[aeiou])/g, "i").replace(/ks/g, "x").replace(/([aeiou])i\b/g, "$1y");
   return isUpper(word) && word.length > 1 ? out.toUpperCase() : out;
 }
 
@@ -73,21 +75,25 @@ export function stem(word: string): string {
   return w;
 }
 
+const MATERIALS = "дуб|горіх|ясен|ясень|бук|клен|вишня|сосна|в'яз|в’яз|мармур|граніт|бетон|камінь|акація|береза|каштан|гікорі|пінія|модрина|тік|венге|евкаліпт|вільха|яблуня|травертин|онікс|сланець|кедр|груша|слива|палісандр|оріх";
+const DECOR = new RegExp(`${NOT_CYR_BEFORE}(${MATERIALS})\\s+([${CYR}][${CYR}'’ʼ-]*[${CYR}])${NOT_CYR_AFTER}`, "giu");
+
 /** Builds a translator for one language. `onMiss` hears every word it had to transliterate. */
 export function makeTranslator(dict: WordDict, lang: Lang, onMiss?: (word: string) => void): Translator {
   const col = LANG_COL[lang];
+  // An empty cell means "no phrase for this language": the words are translated one by one.
   const phrases = Object.keys(dict)
-    .filter((k) => !new RegExp(`^(?:${WORD})$`, "u").test(k))
+    .filter((k) => dict[k][col] !== "" && !new RegExp(`^(?:${WORD})$`, "u").test(k))
     .sort((a, b) => b.length - a.length);
   // Phrases first (longest first), then any single word.
   const parts = [...phrases.map((p) => NOT_CYR_BEFORE + escape(p).replace(/ /g, "\\s*") + (/[A-Za-zА-яІіЇїЄєҐґ]$/u.test(p) ? NOT_CYR_AFTER : "")), NOT_CYR_BEFORE + `(?:${WORD})`];
   const re = new RegExp(parts.join("|"), "giu");
   const memo = new Map<string, string>();
   const norm = (k: string) => k.toLowerCase().replace(/\s+/g, "");
-  const lookup = new Map(Object.entries(dict).map(([k, v]) => [norm(k), v[col]]));
+  const lookup = new Map(Object.entries(dict).filter(([, v]) => v[col] !== "").map(([k, v]) => [norm(k), v[col]]));
   const byStem = new Map<string, string>();
   for (const [k, v] of Object.entries(dict)) {
-    if (!/[\s./]/.test(k) && v[col] !== "=") {
+    if (!/[\s./]/.test(k) && v[col] !== "=" && v[col] !== "") {
       const st = stem(k);
       if (st.length >= 4 && !byStem.has(st)) byStem.set(st, v[col]);
     }
@@ -99,11 +105,24 @@ export function makeTranslator(dict: WordDict, lang: Lang, onMiss?: (word: strin
     if (hit !== undefined) return hit;
     let s = text;
     if (lang !== "ru") {
+      s = s.replace(/([А-Яа-яІіЇїЄєҐґ])-(?=[A-Za-z])/g, "$1 "); // "МДФ-Deep Black" → "MDF Deep Black"
       // Sizes: "4200х600х40" with a Cyrillic "х", and "Д340хШ405хВ65" (length, width, height).
       s = s.replace(/(\d)\s*[хХ]\s*(?=[\dДШВ])/g, "$1x");
       s = s.replace(/(\d)-(?:х|ти|ми|ох)(?![А-Яа-яІіЇїЄєҐґ])/g, "$1"); // "2-х дверей" → "2 doors"
       const lwh = lang === "nl" ? { Д: "L", Ш: "B", В: "H" } : lang === "es" ? { Д: "L", Ш: "An", В: "Al" } : { Д: "L", Ш: "W", В: "H" };
       s = s.replace(/(^|[\s(x])([ДШВ])(?=\d)/g, (_, a: string, l: "Д" | "Ш" | "В") => a + lwh[l]);
+    }
+    // A decor: a material and its name, "Дуб Сельма" → "Selma oak" (en, nl), "roble Selma" (es). Only
+    // when the name is not a word the dictionary knows (then it is a colour or a quality: "дуб темний").
+    if (lang !== "ru") {
+      s = s.replace(DECOR, (whole, mat: string, name: string) => {
+        const known = lookup.has(norm(name)) || byStem.has(stem(name));
+        const m = lookup.get(norm(mat)) ?? byStem.get(stem(mat));
+        if (known || !m) return whole;
+        const n = transliterate(name, lang);
+        const nm = n.charAt(0).toUpperCase() + n.slice(1);
+        return lang === "es" ? `${matchCase(mat, m)} ${nm}` : `${nm} ${m.toLowerCase()}`;
+      });
     }
     s = s.replace(re, (m) => {
       const out = lookup.get(norm(m));
@@ -113,7 +132,12 @@ export function makeTranslator(dict: WordDict, lang: Lang, onMiss?: (word: strin
       onMiss?.(m);
       return transliterate(m, lang);
     });
-    s = s.replace(/ {2,}/g, " ").trim();
+    s = s.replace(/ {2,}/g, " ").replace(/\s+,/g, ",").replace(/,\s*,/g, ",").trim();
+    if (lang === "en") s = s.replace(/(\d),(\d)/g, "$1.$2"); // 0,8 mm → 0.8 mm
+    // "(уп.16шт.)" → "(pack 16 pcs)"
+    s = s.replace(/\b(pack|pak|paq\.)(?=\d)/g, "$1 ").replace(/(\d)(pcs|st\.|uds\.)/g, "$1 $2");
+    // Lower-case the start of a phrase that follows a comma it brought along ("…, moisture-resistant").
+    s = s.charAt(0).toUpperCase() + s.slice(1);
     if (memo.size < 50_000) memo.set(text, s);
     return s;
   };

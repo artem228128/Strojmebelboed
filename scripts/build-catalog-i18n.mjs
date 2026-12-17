@@ -23,6 +23,14 @@ function table(file) {
 const asObj = (t) =>
   Object.fromEntries(Object.entries(t).map(([k, v]) => [k, Object.fromEntries(LANGS.map((l, i) => [l, v[i]]))]));
 const words = Object.fromEntries(Object.entries(table("words.tsv")).map(([k, v]) => [k.toLowerCase(), v]));
+// Whole phrases translated as phrases ("стіл обідній" → "dining table"), not word by word. Columns
+// uk | en | nl | es; Russian keeps the word dictionary, whose word order already matches Ukrainian.
+for (const line of readFileSync(`${SRC}/phrases.tsv`, "utf8").split("\n").slice(1)) {
+  if (!line.trim()) continue;
+  const c = line.split("|").map((x) => x.trim());
+  if (c.length !== 4) throw new Error(`phrases.tsv: ${line}`);
+  words[c[0].toLowerCase()] = ["", c[1], c[2], c[3]];
+}
 const json = { cats: asObj(table("cats.tsv")), keys: asObj(table("keys.tsv")), words };
 writeFileSync("catalog/i18n.json", JSON.stringify(json));
 console.log(`catalog/i18n.json: ${Object.keys(json.cats).length} sections, ${Object.keys(json.keys).length} spec names, ${Object.keys(words).length} words`);
