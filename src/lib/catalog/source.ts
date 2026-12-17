@@ -43,6 +43,8 @@ interface Raw {
   specs: Record<string, string>;
 }
 
+import { localize } from "./i18n";
+
 const slug = (url: string) => url.replace(/\/+$/, "").split("/").pop() ?? url;
 
 // Category names come from the supplier's pages: decode HTML entities, and turn a leftover
@@ -125,7 +127,8 @@ export async function getItems(lang: Locale, t: Dict["catalog"]) {
   // The catalogue file changes while the import runs, so it is always read at request time.
   await connection();
   const imported = await loadImported();
-  return { items: imported ?? demoItems(lang, t), source: imported ? ("supplier" as const) : ("demo" as const) };
+  if (!imported) return { items: demoItems(lang, t), source: "demo" as const };
+  return { items: await localize(imported, lang), source: "supplier" as const };
 }
 
 export interface SectionInfo { id: string; name: string; count: number; image?: string; sample?: Item; subs: { id: string; name: string; count: number }[] }
