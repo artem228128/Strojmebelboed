@@ -2,7 +2,7 @@
 // (TURSO_DATABASE_URL + TURSO_AUTH_TOKEN, added by the Vercel integration). Same SQL for both.
 // All SQL lives in src/lib/server/*.
 import { existsSync, mkdirSync, readFileSync, renameSync } from "node:fs";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import path from "node:path";
 import { createClient, type Client, type InArgs, type InStatement } from "@libsql/client";
 
@@ -172,3 +172,10 @@ export const db = {
 };
 
 export const now = () => new Date().toISOString();
+
+/** For /api/health: which database this instance uses, without revealing the address or token. */
+export function dbInfo() {
+  const names = Object.keys(process.env).filter((k) => k.includes("TURSO"));
+  const fp = REMOTE ? createHash("sha256").update(REMOTE).digest("hex").slice(0, 10) : null;
+  return { mode: REMOTE ? "turso" : "file", fingerprint: fp, tokenSet: !!REMOTE_TOKEN, envNames: names };
+}
