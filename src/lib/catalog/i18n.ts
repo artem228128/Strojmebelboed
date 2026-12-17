@@ -1,17 +1,17 @@
-// Translations of the supplier's catalogue (which arrives in Ukrainian). Category names, spec
-// names and values, and product names come from catalog/i18n.json, made by
-// scripts/translate-catalog.mjs; anything missing there is shown as the supplier wrote it.
+// Translations of the supplier's catalogue, which arrives in Ukrainian. Section and spec names are
+// translated one by one in catalog/i18n.json; product names and spec values go through the
+// dictionary translator (./translate.ts). Rebuild the JSON with scripts/build-catalog-i18n.mjs.
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import type { Locale } from "@/i18n/dict";
 import type { Item } from "./types";
+import { makeTranslator, type Translator, type WordDict } from "./translate";
 
 type Tr = Partial<Record<Locale, string>>;
 interface CatalogI18n {
-  cats?: Record<string, Tr>; // by Ukrainian name
-  keys?: Record<string, Tr>; // spec names
-  vals?: Record<string, Tr>; // spec values
-  names?: Record<string, Tr>; // product names, by SKU
+  cats?: Record<string, Tr>;
+  keys?: Record<string, Tr>;
+  words?: WordDict;
 }
 
 // Units are few: translated here.
@@ -28,21 +28,13 @@ const UNITS: Record<string, Record<Locale, string>> = {
 };
 
 const FILE = path.join(process.cwd(), "catalog/i18n.json");
-let data: { mtime: number; json: CatalogI18n } | null = null;
 let loading: Promise<CatalogI18n> | null = null;
-
-async function load(): Promise<CatalogI18n> {
-  if (data) return data.json;
-  loading ??= readFile(FILE, "utf8")
+const load = () =>
+  (loading ??= readFile(FILE, "utf8")
     .then((s) => JSON.parse(s) as CatalogI18n)
-    .catch(() => ({}))
-    .then((json) => {
-      data = { mtime: Date.now(), json };
-      return json;
-    });
-  return loading;
-}
+    .catch((): CatalogI18n => ({})));
 
+const translators = new Map<Locale, Translator>();
 const byLang = new WeakMap<Item[], Map<Locale, Item[]>>();
 
 /** The items with names, categories, specs and units in the visitor's language. */
@@ -51,14 +43,18 @@ export async function localize(items: Item[], lang: Locale): Promise<Item[]> {
   const hit = perList?.get(lang);
   if (hit) return hit;
   const tr = await load();
-  const pick = (map: Record<string, Tr> | undefined, key: string) => map?.[key]?.[lang] || key;
+  let t = translators.get(lang);
+  if (!t) translators.set(lang, (t = makeTranslator(tr.words ?? {}, lang)));
+  const fixed = (map: Record<string, Tr> | undefined, key: string) => map?.[key]?.[lang] || t(key);
   const out = items.map((it) => ({
     ...it,
-    name: tr.names?.[it.sku]?.[lang] || it.name,
+    name: t(it.name),
+    original: it.name,
+    brand: t(it.brand),
     unit: UNITS[it.unit]?.[lang] ?? it.unit,
-    section: { ...it.section, name: pick(tr.cats, it.section.name) },
-    sub: it.sub ? { ...it.sub, name: pick(tr.cats, it.sub.name) } : null,
-    specs: it.specs.map(([k, v]) => [pick(tr.keys, k), pick(tr.vals, String(v))] as [string, string]),
+    section: { ...it.section, name: fixed(tr.cats, it.section.name) },
+    sub: it.sub ? { ...it.sub, name: fixed(tr.cats, it.sub.name) } : null,
+    specs: it.specs.map(([k, v]) => [fixed(tr.keys, k), t(String(v))] as [string, string]),
   }));
   if (!perList) byLang.set(items, (perList = new Map()));
   perList.set(lang, out);

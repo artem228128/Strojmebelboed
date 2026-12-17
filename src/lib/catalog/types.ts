@@ -4,6 +4,7 @@ import type { Unit, Visual } from "./data";
 export interface Item {
   sku: string;
   name: string;
+  original?: string; // the supplier's own name, before translation: search matches it too
   brand: string;
   price: number; // EUR incl. NL VAT
   unit: string; // localised unit label

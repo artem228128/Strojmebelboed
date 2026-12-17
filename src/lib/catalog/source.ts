@@ -163,7 +163,7 @@ export function runQuery(items: Item[], query: Query, lang: Locale) {
   for (const p of inScope) brandCount.set(p.brand, (brandCount.get(p.brand) ?? 0) + 1);
   const brands = [...brandCount.entries()].sort((a, b) => b[1] - a[1]).slice(0, 30).map(([name, count]) => ({ name, count }));
   const list = inScope.filter(
-    (p) => (!query.brands.length || query.brands.includes(p.brand)) && (!query.stock || p.inStock) && (!needle || p.name.toLowerCase().includes(needle) || p.sku === needle || p.brand.toLowerCase().includes(needle)),
+    (p) => (!query.brands.length || query.brands.includes(p.brand)) && (!query.stock || p.inStock) && (!needle || p.name.toLowerCase().includes(needle) || p.sku === needle || p.brand.toLowerCase().includes(needle) || !!p.original?.toLowerCase().includes(needle)),
   );
   const cmp = {
     popular: (a: Item, b: Item) => a.popularity - b.popularity,

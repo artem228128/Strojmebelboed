@@ -1,0 +1,260 @@
+uk	ru	en	nl	es
+Декор (лицьова)	Декор (лицевая)	Decor (face)	Decor (voorzijde)	Decorado (cara)
+Виробник	Производитель	Manufacturer	Fabrikant	Fabricante
+Тип основи	Тип основы	Core type	Type kern	Tipo de núcleo
+Колір	Цвет	Colour	Kleur	Color
+Країна-виробник	Страна-производитель	Country of origin	Land van herkomst	País de origen
+Площа м кв	Площадь, м²	Area, m²	Oppervlak, m²	Superficie, m²
+Ступінь глянцю	Степень глянца	Gloss level	Glansgraad	Nivel de brillo
+Тип крайки	Тип кромки	Edge band type	Type kantenband	Tipo de canto
+Клас емісії	Класс эмиссии	Emission class	Emissieklasse	Clase de emisión
+Тип товару	Тип товара	Product type	Producttype	Tipo de producto
+Тип монтажу	Тип монтажа	Mounting type	Montagetype	Tipo de montaje
+Відтінок кольору (лицьова)	Оттенок цвета (лицевая)	Colour shade (face)	Kleurtint (voorzijde)	Tono de color (cara)
+Матеріал	Материал	Material	Materiaal	Material
+Довжина, мм	Длина, мм	Length, mm	Lengte, mm	Longitud, mm
+Колекція	Коллекция	Collection	Collectie	Colección
+Довжина (L), мм	Длина (L), мм	Length (L), mm	Lengte (L), mm	Longitud (L), mm
+Висота, мм	Высота, мм	Height, mm	Hoogte, mm	Altura, mm
+Гарантія	Гарантия	Warranty	Garantie	Garantía
+Комплектація	Комплектация	Contents	Inhoud	Contenido
+Тип покриття	Тип покрытия	Finish type	Type afwerking	Tipo de acabado
+Тип витяжки	Тип вытяжки	Hood type	Type afzuigkap	Tipo de campana
+Вага, кг	Вес, кг	Weight, kg	Gewicht, kg	Peso, kg
+Продуктивність максимальна, м³/ч	Производительность макс., м³/ч	Max. airflow, m³/h	Max. capaciteit, m³/u	Caudal máx., m³/h
+Навантаження, кг	Нагрузка, кг	Load, kg	Belasting, kg	Carga, kg
+Довжина зливу	Длина слива	Drain length	Lengte afvoer	Longitud de desagüe
+Ширина, мм	Ширина, мм	Width, mm	Breedte, mm	Ancho, mm
+Товщина, мм	Толщина, мм	Thickness, mm	Dikte, mm	Espesor, mm
+Текстура поверхні (лицьова)	Текстура поверхности (лицевая)	Surface texture (face)	Oppervlaktestructuur (voorzijde)	Textura (cara)
+Напрямок текстури (лицьова)	Направление текстуры (лицевая)	Grain direction (face)	Nerfrichting (voorzijde)	Dirección de veta (cara)
+Діаметр картриджа, мм	Диаметр картриджа, мм	Cartridge diameter, mm	Diameter cartouche, mm	Diámetro de cartucho, mm
+Тип висування	Тип выдвижения	Extension type	Uittrektype	Tipo de extracción
+Тип закривання відкривання	Тип закрывания/открывания	Opening/closing type	Type openen/sluiten	Tipo de apertura/cierre
+Довжина виливу, см	Длина излива, см	Spout length, cm	Lengte uitloop, cm	Longitud del caño, cm
+Регулювання	Регулировка	Adjustment	Verstelling	Regulación
+Діапазон глибини, см	Диапазон глубины, см	Depth range, cm	Diepte­bereik, cm	Rango de profundidad, cm
+Внутрішній об'єм, л	Внутренний объём, л	Capacity, l	Inhoud, l	Capacidad, l
+Тип очищення	Тип очистки	Cleaning type	Reinigingstype	Tipo de limpieza
+Комплект Комплектуючі	Комплект, комплектующие	Set contents	Setinhoud	Contenido del kit
+Тип висувних механізмів	Тип выдвижных механизмов	Runner type	Type geleider	Tipo de guía
+Формат	Формат	Format	Formaat	Formato
+В х Ш х Г, см	В × Ш × Г, см	H × W × D, cm	H × B × D, cm	Al × An × Pr, cm
+Діапазон висот, см	Диапазон высот, см	Height range, cm	Hoogtebereik, cm	Rango de altura, cm
+Додаткові функції	Дополнительные функции	Extra features	Extra functies	Funciones adicionales
+Тип двигуна	Тип двигателя	Motor type	Motortype	Tipo de motor
+Діаметр, мм	Диаметр, мм	Diameter, mm	Diameter, mm	Diámetro, mm
+Формат виробу	Формат изделия	Product format	Productformaat	Formato del producto
+Текстура торця	Текстура торца	Edge texture	Structuur kant	Textura del canto
+Рівень шуму, дБ	Уровень шума, дБ	Noise level, dB	Geluidsniveau, dB	Nivel de ruido, dB
+Тип управління	Тип управления	Controls	Bediening	Tipo de control
+Тип фільтра	Тип фильтра	Filter type	Filtertype	Tipo de filtro
+Матеріал декору	Материал декора	Decor material	Decormateriaal	Material del decorado
+Ширина модуля, мм	Ширина модуля, мм	Cabinet width, mm	Kastbreedte, mm	Ancho del módulo, mm
+Діаметр повітропроводу, мм	Диаметр воздуховода, мм	Duct diameter, mm	Diameter luchtkanaal, mm	Diámetro del conducto, mm
+Кількість швидкостей	Количество скоростей	Speeds	Aantal snelheden	Velocidades
+Тип підсвітки	Тип подсветки	Lighting type	Type verlichting	Tipo de iluminación
+Тип послуги	Тип услуги	Service type	Type dienst	Tipo de servicio
+Тип установки	Тип установки	Installation type	Installatietype	Tipo de instalación
+Вид покриття	Вид покрытия	Finish	Afwerking	Acabado
+Споживана потужність, Вт	Потребляемая мощность, Вт	Power consumption, W	Opgenomen vermogen, W	Consumo, W
+Технологія дисплея	Технология дисплея	Display technology	Displaytechnologie	Tecnología de pantalla
+Роздільна здатність дисплея	Разрешение дисплея	Display resolution	Schermresolutie	Resolución de pantalla
+Внутрішня память	Встроенная память	Internal storage	Interne opslag	Memoria interna
+Глибина, мм	Глубина, мм	Depth, mm	Diepte, mm	Profundidad, mm
+Товщина стінки	Толщина стенки	Wall thickness	Wanddikte	Espesor de pared
+Матеріал основи	Материал основы	Core material	Kernmateriaal	Material del núcleo
+Матеріал виготовлення	Материал изготовления	Made of	Gemaakt van	Fabricado en
+Тип підключення	Тип подключения	Connection type	Aansluittype	Tipo de conexión
+Тип кріплення	Тип крепления	Fixing type	Bevestigingstype	Tipo de fijación
+Тип картриджа	Тип картриджа	Cartridge type	Type cartouche	Tipo de cartucho
+Об'єм	Объём	Volume	Volume	Volumen
+Тип стільця	Тип стула	Chair type	Type stoel	Tipo de silla
+Потужність	Мощность	Power	Vermogen	Potencia
+Форма	Форма	Shape	Vorm	Forma
+Продуктивність чиста м³/год	Производительность чистая, м³/ч	Net airflow, m³/h	Netto capaciteit, m³/u	Caudal neto, m³/h
+Довжина кронштейна, см	Длина кронштейна, см	Bracket length, cm	Lengte beugel, cm	Longitud del soporte, cm
+Радіус, mm	Радиус, мм	Radius, mm	Radius, mm	Radio, mm
+Заокруглення	Скругление	Rounding	Afronding	Redondeo
+Форма баку	Форма бака	Tank shape	Vorm tank	Forma del depósito
+Колір підсвітки	Цвет подсветки	Lighting colour	Lichtkleur	Color de iluminación
+Тип ручки	Тип ручки	Handle type	Type greep	Tipo de tirador
+Тип духовки	Тип духовки	Oven type	Type oven	Tipo de horno
+Зони нагріву	Зоны нагрева	Cooking zones	Kookzones	Zonas de cocción
+Тип плити	Тип плиты	Cooker type	Type fornuis	Tipo de cocina
+Вологостійкий матеріал	Влагостойкий материал	Moisture-resistant	Vochtbestendig	Resistente a la humedad
+Об'єм резервуару для води	Объём резервуара для воды	Water tank capacity	Inhoud waterreservoir	Capacidad del depósito de agua
+Тип кондиционера	Тип кондиционера	Air conditioner type	Type airco	Tipo de aire acondicionado
+Тип компресора	Тип компрессора	Compressor type	Type compressor	Tipo de compresor
+Ширина(W), мм	Ширина (W), мм	Width (W), mm	Breedte (W), mm	Ancho (W), mm
+Група	Группа	Group	Groep	Grupo
+Кут обертання	Угол поворота	Rotation angle	Draaihoek	Ángulo de giro
+Монтаж	Монтаж	Installation	Montage	Montaje
+Тиск, Па	Давление, Па	Pressure, Pa	Druk, Pa	Presión, Pa
+Діаметр монтажного отвору	Диаметр монтажного отверстия	Mounting hole diameter	Diameter montagegat	Diámetro del orificio de montaje
+Призначення	Назначение	Use	Toepassing	Uso
+Колірна температура (колір), К	Цветовая температура, К	Colour temperature, K	Kleurtemperatuur, K	Temperatura de color, K
+Висота спинки, мм	Высота спинки, мм	Backrest height, mm	Hoogte rugleuning, mm	Altura del respaldo, mm
+Тип крючка	Тип крючка	Hook type	Type haak	Tipo de gancho
+Тип комплектуючих	Тип комплектующих	Part type	Type onderdeel	Tipo de pieza
+Матеріал корпусу	Материал корпуса	Body material	Materiaal behuizing	Material del cuerpo
+Колір світіння	Цвет свечения	Light colour	Lichtkleur	Color de luz
+Місткість пляшок, шт	Вместимость бутылок, шт	Bottle capacity	Aantal flessen	Capacidad de botellas
+Клас	Класс	Class	Klasse	Clase
+Індекс передачі кольору (CRI)	Индекс цветопередачи (CRI)	Colour rendering (CRI)	Kleurweergave (CRI)	Índice de reproducción cromática (CRI)
+Розмір дзеркала	Размер зеркала	Mirror size	Afmeting spiegel	Tamaño del espejo
+Одностороння деталь	Односторонняя деталь	Single-sided part	Enkelzijdig onderdeel	Pieza de una cara
+Ширина спинки, мм	Ширина спинки, мм	Backrest width, mm	Breedte rugleuning, mm	Ancho del respaldo, mm
+Код декору (лицьова)	Код декора (лицевая)	Decor code (face)	Decorcode (voorzijde)	Código de decorado (cara)
+Код декору (тильна)	Код декора (тыльная)	Decor code (back)	Decorcode (achterzijde)	Código de decorado (dorso)
+Об'єм колби для миючого засобу, мл	Объём колбы для моющего средства, мл	Soap container, ml	Inhoud zeepreservoir, ml	Depósito de jabón, ml
+Тип наповнення	Тип наполнения	Filling type	Type vulling	Tipo de relleno
+Тип воску	Тип воска	Wax type	Type was	Tipo de cera
+Товщина ДСП, мм	Толщина ДСП, мм	Chipboard thickness, mm	Dikte spaanplaat, mm	Espesor del aglomerado, mm
+Матеріал дверей	Материал дверей	Door material	Materiaal deur	Material de la puerta
+Максимальний розмір деталі, мм	Макс. размер детали, мм	Max. part size, mm	Max. afmeting onderdeel, mm	Tamaño máx. de pieza, mm
+Вага дверей, кг	Вес двери, кг	Door weight, kg	Gewicht deur, kg	Peso de la puerta, kg
+Серія профілю	Серия профиля	Profile series	Profielserie	Serie de perfil
+Глибина сверління, мм	Глубина сверления, мм	Drilling depth, mm	Boordiepte, mm	Profundidad de taladro, mm
+Допустима вага фасаду, кг	Допустимый вес фасада, кг	Max. front weight, kg	Max. gewicht front, kg	Peso máx. del frente, kg
+Вага м.п.	Вес м.п.	Weight per m	Gewicht per m	Peso por m
+Температура експлуатації,, °C	Температура эксплуатации, °C	Operating temperature, °C	Gebruikstemperatuur, °C	Temperatura de uso, °C
+Вид профілю	Вид профиля	Profile type	Profielvorm	Tipo de perfil
+Глибина модуля, мм	Глубина модуля, мм	Cabinet depth, mm	Kastdiepte, mm	Profundidad del módulo, mm
+Ступінь захисту, (IP)	Степень защиты (IP)	Protection rating (IP)	Beschermingsgraad (IP)	Grado de protección (IP)
+Різьба	Резьба	Thread	Schroefdraad	Rosca
+Тип шліца	Тип шлица	Drive type	Type kop	Tipo de cabeza
+Мінімальний розмір деталі, мм	Мин. размер детали, мм	Min. part size, mm	Min. afmeting onderdeel, mm	Tamaño mín. de pieza, mm
+Тип монтажа	Тип монтажа	Mounting type	Montagetype	Tipo de montaje
+Комплектуючі	Комплектующие	Parts	Onderdelen	Piezas
+Тип комплекту	Тип комплекта	Set type	Type set	Tipo de kit
+Відповідність кольору по палітрі NCS	Цвет по палитре NCS	NCS colour match	NCS-kleur	Color NCS equivalente
+Товщина наповнення, max, мм	Толщина наполнения, макс., мм	Max. infill thickness, mm	Max. dikte vulling, mm	Espesor máx. de relleno, mm
+Розкроїти у VP	Раскроить в VP	Cut in VP	Zagen in VP	Cortar en VP
+Тип заглушок	Тип заглушек	Cap type	Type kapje	Tipo de tapa
+Висота дверей, мм	Высота двери, мм	Door height, mm	Hoogte deur, mm	Altura de la puerta, mm
+Ширина дверей, мм	Ширина двери, мм	Door width, mm	Breedte deur, mm	Ancho de la puerta, mm
+Колір ядра	Цвет ядра	Core colour	Kleur kern	Color del núcleo
+Модель направляючої	Модель направляющей	Runner model	Model geleider	Modelo de guía
+Сумісність	Совместимость	Compatibility	Compatibiliteit	Compatibilidad
+Кратність різу, мм	Кратность реза, мм	Cutting increment, mm	Zaagstap, mm	Incremento de corte, mm
+Товщина плити max, мм	Толщина плиты макс., мм	Max. board thickness, mm	Max. plaatdikte, mm	Espesor máx. del tablero, mm
+Напрямок відкривання	Направление открывания	Opening direction	Draairichting	Sentido de apertura
+Шаблон у VP	Шаблон в VP	Template in VP	Sjabloon in VP	Plantilla en VP
+Навантаження	Нагрузка	Load	Belasting	Carga
+Доводчики	Доводчики	Soft-close	Softclose	Cierre suave
+Діаметр патрубка в каналізацію	Диаметр патрубка в канализацию	Drain pipe diameter	Diameter afvoerbuis	Diámetro del desagüe
+Вага стулки, кг	Вес створки, кг	Panel weight, kg	Gewicht vleugel, kg	Peso de la hoja, kg
+Продавець	Продавец	Seller	Verkoper	Vendedor
+Товщина дверей, мм	Толщина двери, мм	Door thickness, mm	Dikte deur, mm	Espesor de la puerta, mm
+Крайкування зі сходинкою	Кромкование со ступенькой	Stepped edging	Getrapt kantenlijmen	Canteado escalonado
+Відповідність кольору по палітрі Pantone	Цвет по палитре Pantone	Pantone colour match	Pantone-kleur	Color Pantone equivalente
+Вихідна сила струму, (А)	Выходной ток, А	Output current, A	Uitgangsstroom, A	Corriente de salida, A
+Кут світіння	Угол свечения	Beam angle	Stralingshoek	Ángulo de haz
+Види ліжок	Виды кроватей	Bed type	Type bed	Tipo de cama
+Кількість монтажних отворів для змішувача	Кол-во монтажных отверстий для смесителя	Tap holes	Aantal kraangaten	Orificios para grifo
+Розмір додаткової чаші ШхГхВ, см	Размер доп. чаши Ш×Г×В, см	Second bowl W × D × H, cm	Tweede bak B × D × H, cm	Seno auxiliar An × Pr × Al, cm
+Ширина до відлива, мм	Ширина до отлива, мм	Width to drainer, mm	Breedte tot afdruip, mm	Ancho hasta escurridor, mm
+Тип профілю	Тип профиля	Profile type	Type profiel	Tipo de perfil
+Діапазон потужності, Вт	Диапазон мощности, Вт	Power range, W	Vermogensbereik, W	Rango de potencia, W
+Виконання змішувача	Исполнение смесителя	Tap design	Uitvoering kraan	Diseño del grifo
+Монтаж ручки	Монтаж ручки	Handle mounting	Montage greep	Montaje del tirador
+Тип варильної поверхні	Тип варочной поверхности	Hob type	Type kookplaat	Tipo de placa
+Каркас	Каркас	Frame	Frame	Estructura
+Труба, мм	Труба, мм	Tube, mm	Buis, mm	Tubo, mm
+Кількість дверей	Количество дверей	Number of doors	Aantal deuren	Número de puertas
+Матеріал з високою текстурою глянцем	Материал с высоким глянцем	High-gloss material	Hoogglansmateriaal	Material de alto brillo
+Вид	Вид	Type	Soort	Tipo
+Матеріал поверхні	Материал поверхности	Surface material	Oppervlaktemateriaal	Material de la superficie
+Тип	Тип	Type	Type	Tipo
+Розмір	Размер	Size	Afmeting	Tamaño
+Довжина циліндра замка	Длина цилиндра замка	Lock cylinder length	Lengte slotcilinder	Longitud del cilindro
+Тип замка	Тип замка	Lock type	Type slot	Tipo de cerradura
+Тип системи	Тип системы	System type	Type systeem	Tipo de sistema
+Довжина шлангу для підключення, мм	Длина шланга подключения, мм	Connection hose length, mm	Lengte aansluitslang, mm	Longitud del latiguillo, mm
+Кількість конфорок зон нагріву	Количество конфорок	Number of zones	Aantal kookzones	Número de zonas
+Тип направляючих	Тип направляющих	Runner type	Type geleiders	Tipo de guías
+Категорія	Категория	Category	Categorie	Categoría
+Тип поверхні	Тип поверхности	Surface type	Type oppervlak	Tipo de superficie
+Ширина модуля, см	Ширина модуля, см	Cabinet width, cm	Kastbreedte, cm	Ancho del módulo, cm
+Кількість чаш	Количество чаш	Number of bowls	Aantal bakken	Número de senos
+Виконання	Исполнение	Design	Uitvoering	Diseño
+Розмір основної чаші ШхГхВ, см	Размер основной чаши Ш×Г×В, см	Main bowl W × D × H, cm	Hoofdbak B × D × H, cm	Seno principal An × Pr × Al, cm
+Ш х Г х В, см	Ш × Г × В, см	W × D × H, cm	B × D × H, cm	An × Pr × Al, cm
+Кількість PIN	Количество PIN	Pin count	Aantal pinnen	Número de pines
+Загальний об'єм	Общий объём	Total capacity	Totale inhoud	Capacidad total
+Площа в упаковці, м. кв.	Площадь в упаковке, м²	Area per pack, m²	Oppervlak per pak, m²	Superficie por paquete, m²
+Діаметр стільниці, мм	Диаметр столешницы, мм	Table top diameter, mm	Diameter blad, mm	Diámetro del tablero, mm
+Відповідність кольору по палітрі RAL	Цвет по палитре RAL	RAL colour match	RAL-kleur	Color RAL equivalente
+Номінальна напруга, (В)	Номинальное напряжение, В	Rated voltage, V	Nominale spanning, V	Tensión nominal, V
+Номінальна потужність, (Вт)	Номинальная мощность, Вт	Rated power, W	Nominaal vermogen, W	Potencia nominal, W
+Діаметр циліндру замка	Диаметр цилиндра замка	Lock cylinder diameter	Diameter slotcilinder	Diámetro del cilindro
+Монтажний виріз ШхГ, см	Монтажный вырез Ш×Г, см	Cut-out W × D, cm	Inbouwmaat B × D, cm	Hueco de encastre An × Pr, cm
+Міжцентрова відстань, мм	Межцентровое расстояние, мм	Hole spacing, mm	Gatafstand, mm	Distancia entre centros, mm
+Наявність у постачальника	Наличие у поставщика	Supplier stock	Voorraad leverancier	Stock del proveedor
+Кількість циклів відкривання	Количество циклов открывания	Opening cycles	Aantal openingscycli	Ciclos de apertura
+Діаметр отвору, мм	Диаметр отверстия, мм	Hole diameter, mm	Gatdiameter, mm	Diámetro del orificio, mm
+Тип фасаду	Тип фасада	Front type	Type front	Tipo de frente
+Кут відкривання	Угол открывания	Opening angle	Openingshoek	Ángulo de apertura
+Тип амортизатору	Тип амортизатора	Damper type	Type demper	Tipo de amortiguador
+Обсяг дозатора, мл	Объём дозатора, мл	Dispenser volume, ml	Inhoud dispenser, ml	Volumen del dosificador, ml
+Push-to-move	Push-to-move	Push-to-move	Push-to-move	Push-to-move
+Вхідна напруга, (В)	Входное напряжение, В	Input voltage, V	Ingangsspanning, V	Tensión de entrada, V
+Тип живлення	Тип питания	Power type	Voedingstype	Tipo de alimentación
+Форма ніжок	Форма ножек	Leg shape	Vorm poten	Forma de las patas
+Pull-to-move Silent	Pull-to-move Silent	Pull-to-move Silent	Pull-to-move Silent	Pull-to-move Silent
+Напруга	Напряжение	Voltage	Spanning	Tensión
+Чохол	Чехол	Cover	Hoes	Funda
+Пружинний блок	Пружинный блок	Spring unit	Veringsysteem	Bloque de muelles
+Кількість жил	Количество жил	Number of cores	Aantal aders	Número de conductores
+Переріз жили мм	Сечение жилы, мм	Core cross-section, mm	Doorsnede ader, mm	Sección del conductor, mm
+Група товарів	Группа товаров	Product group	Productgroep	Grupo de productos
+Товщина стільниці, мм	Толщина столешницы, мм	Worktop thickness, mm	Dikte werkblad, mm	Espesor de la encimera, mm
+Підключення фільтру води	Подключение фильтра воды	Water filter connection	Aansluiting waterfilter	Conexión de filtro de agua
+Текстура поверхності (тильна)	Текстура поверхности (тыльная)	Surface texture (back)	Oppervlaktestructuur (achterzijde)	Textura (dorso)
+Управління	Управление	Controls	Bediening	Control
+Тип аксесуару	Тип аксессуара	Accessory type	Type accessoire	Tipo de accesorio
+Комплект фурнітури	Комплект фурнитуры	Hardware set	Beslagset	Kit de herrajes
+Вид скла	Вид стекла	Glass type	Type glas	Tipo de vidrio
+Частота передачі	Частота передачи	Transmission frequency	Zendfrequentie	Frecuencia de transmisión
+Ємність резервуару для зерен	Ёмкость резервуара для зёрен	Bean container capacity	Inhoud bonenreservoir	Capacidad del depósito de grano
+Матеріал стільниці	Материал столешницы	Worktop material	Materiaal werkblad	Material de la encimera
+Сторона кріплення	Сторона крепления	Fixing side	Montagezijde	Lado de fijación
+Кількість секретних комбінацій	Количество секретных комбинаций	Key combinations	Aantal sleutelcombinaties	Combinaciones de llave
+Вид накладання	Вид накладки	Overlay type	Type opdek	Tipo de superposición
+Тип блоку живлення	Тип блока питания	Power supply type	Type voeding	Tipo de fuente de alimentación
+Ширина підлокітника, мм	Ширина подлокотника, мм	Armrest width, mm	Breedte armleuning, mm	Ancho del reposabrazos, mm
+Глибина полки min, мм	Глубина полки мин., мм	Min. shelf depth, mm	Min. plankdiepte, mm	Profundidad mín. del estante, mm
+Тип завіси	Тип петли	Hinge type	Type scharnier	Tipo de bisagra
+Аксесуари	Аксессуары	Accessories	Accessoires	Accesorios
+Товщина плити min, мм	Толщина плиты мин., мм	Min. board thickness, mm	Min. plaatdikte, mm	Espesor mín. del tablero, mm
+Тип закривання	Тип закрывания	Closing type	Sluittype	Tipo de cierre
+Споживання	Потребление	Consumption	Verbruik	Consumo
+Декор (тильна)	Декор (тыльная)	Decor (back)	Decor (achterzijde)	Decorado (dorso)
+Тип доставки	Тип доставки	Delivery type	Type levering	Tipo de entrega
+PVD покриття	PVD-покрытие	PVD coating	PVD-coating	Recubrimiento PVD
+Довжина виносного шлангу, мм	Длина выдвижного шланга, мм	Pull-out hose length, mm	Lengte uittrekslang, mm	Longitud de la ducha extraíble, mm
+Тип матеріалу	Тип материала	Material type	Type materiaal	Tipo de material
+Серія	Серия	Series	Serie	Serie
+Тип магніту	Тип магнита	Magnet type	Type magneet	Tipo de imán
+Регулювання по висоті від-до, мм	Регулировка по высоте, мм	Height adjustment, mm	Hoogteverstelling, mm	Regulación de altura, mm
+Колір праски	Цвет утюга	Iron colour	Kleur strijkijzer	Color de la plancha
+Тип столу	Тип стола	Table type	Type tafel	Tipo de mesa
+Можливість монтажу	Возможность монтажа	Mounting options	Montagemogelijkheden	Opciones de montaje
+Тип монтажної планки	Тип монтажной планки	Mounting plate type	Type montageplaat	Tipo de placa de montaje
+Кратність упаковки, шт	Кратность упаковки, шт	Pack quantity	Verpakkingseenheid	Unidades por paquete
+Висота планки, мм	Высота планки, мм	Plate height, mm	Hoogte plaat, mm	Altura de la placa, mm
+Чистий розмір	Чистый размер	Net size	Netto afmeting	Tamaño neto
+Серія розеток	Серия розеток	Socket series	Serie stopcontacten	Serie de enchufes
+Міжосьова відстань, мм	Межосевое расстояние, мм	Centre distance, mm	Hartafstand, mm	Distancia entre ejes, mm
+Підключення, Ø	Подключение, Ø	Connection, Ø	Aansluiting, Ø	Conexión, Ø
+Висота корпусу, мм	Высота корпуса, мм	Body height, mm	Hoogte behuizing, mm	Altura del cuerpo, mm
+Колір чохла прасувального столу	Цвет чехла гладильной доски	Ironing board cover colour	Kleur strijkplankhoes	Color de la funda de la tabla
+Тип роликів	Тип роликов	Castor type	Type wieltjes	Tipo de ruedas
+Тип ніжок	Тип ножек	Leg type	Type poten	Tipo de patas
+Річне споживання електроенергії, кВт год	Годовое энергопотребление, кВт·ч	Annual energy use, kWh	Jaarlijks energieverbruik, kWh	Consumo anual, kWh
+Тип складного підйомника	Тип складного подъёмника	Folding lift type	Type vouwklep	Tipo de elevable plegable
+Температурний режим, °C	Температурный режим, °C	Temperature range, °C	Temperatuurbereik, °C	Rango de temperatura, °C
+Кліматичний клас	Климатический класс	Climate class	Klimaatklasse	Clase climática
+Типи полицетримачів	Типы полкодержателей	Shelf support types	Typen plankdragers	Tipos de soportes
+Тип оплати	Тип оплаты	Payment type	Betaalwijze	Forma de pago
