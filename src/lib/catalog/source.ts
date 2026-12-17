@@ -154,17 +154,85 @@ export const SORTS = ["popular", "priceAsc", "priceDesc", "name"] as const;
 export type Sort = (typeof SORTS)[number];
 export const PAGE_SIZE = 48;
 
-export interface Query { section?: string; sub?: string; brands: string[]; stock: boolean; q: string; sort: Sort; page: number }
+export interface Query {
+  section?: string;
+  sub?: string;
+  brands: string[];
+  stock: boolean;
+  q: string;
+  sort: Sort;
+  page: number;
+  min?: number;
+  max?: number;
+  specs: Record<string, string[]>; // spec name -> chosen values
+}
 
-export function runQuery(items: Item[], query: Query, lang: Locale) {
+export type Facet = { key: string; values: { value: string; count: number }[] };
+
+const FACETS_MAX = 8;
+const VALUES_MAX = 100;
+const numeric = (v: string) => Number(v.replace(",", ".").replace(/[^\d.]/g, ""));
+
+/** Spec filters for the products in scope: names most products carry, with 2..100 values each. */
+function facetsOf(scope: Item[], skip: Set<string>): Map<string, Set<string>> {
+  const seen = new Map<string, Map<string, number>>();
+  for (const p of scope)
+    for (const [k, v] of p.specs) {
+      if (skip.has(k) || !v) continue;
+      let m = seen.get(k);
+      if (!m) seen.set(k, (m = new Map()));
+      m.set(v, (m.get(v) ?? 0) + 1);
+    }
+  const min = Math.max(6, scope.length * 0.2);
+  return new Map(
+    [...seen.entries()]
+      .map(([k, m]) => [k, m, [...m.values()].reduce((a, b) => a + b, 0)] as const)
+      .filter(([, m, n]) => n >= min && m.size >= 2 && m.size <= VALUES_MAX)
+      .sort((a, b) => b[2] - a[2])
+      .slice(0, FACETS_MAX)
+      .map(([k, m]) => [k, new Set(m.keys())]),
+  );
+}
+
+export function runQuery(items: Item[], query: Query, lang: Locale, skip: Set<string> = new Set()) {
   const needle = query.q.trim().toLowerCase();
   const inScope = items.filter((p) => (!query.section || p.section.id === query.section) && (!query.sub || p.sub?.id === query.sub));
+  const prices = inScope.map((p) => p.price).filter((n) => n > 0);
+  const priceRange = { min: prices.length ? Math.floor(Math.min(...prices)) : 0, max: prices.length ? Math.ceil(Math.max(...prices)) : 0 };
+
+  // Each test leaves one group out, so a group's counts show what picking there would give.
+  const chosen = Object.entries(query.specs).filter(([, v]) => v.length);
+  const spec = (p: Item, k: string) => p.specs.find(([n]) => n === k)?.[1];
+  const base = (p: Item) =>
+    (!query.stock || p.inStock) &&
+    (query.min === undefined || p.price >= query.min) &&
+    (query.max === undefined || p.price <= query.max) &&
+    (!needle || p.name.toLowerCase().includes(needle) || p.sku === needle || p.brand.toLowerCase().includes(needle) || !!p.original?.toLowerCase().includes(needle));
+  const brandOk = (p: Item) => !query.brands.length || query.brands.includes(p.brand);
+  const specsOk = (p: Item, except?: string) => chosen.every(([k, vs]) => k === except || vs.includes(spec(p, k) ?? ""));
+
+  const pool = inScope.filter(base);
   const brandCount = new Map<string, number>();
-  for (const p of inScope) if (p.brand) brandCount.set(p.brand, (brandCount.get(p.brand) ?? 0) + 1);
+  for (const p of pool) if (p.brand && specsOk(p)) brandCount.set(p.brand, (brandCount.get(p.brand) ?? 0) + 1);
+  for (const b of query.brands) if (!brandCount.has(b)) brandCount.set(b, 0);
   const brands = [...brandCount.entries()].sort((a, b) => b[1] - a[1]).slice(0, 30).map(([name, count]) => ({ name, count }));
-  const list = inScope.filter(
-    (p) => (!query.brands.length || query.brands.includes(p.brand)) && (!query.stock || p.inStock) && (!needle || p.name.toLowerCase().includes(needle) || p.sku === needle || p.brand.toLowerCase().includes(needle) || !!p.original?.toLowerCase().includes(needle)),
-  );
+
+  const facetKeys = query.section ? facetsOf(inScope, skip) : new Map<string, Set<string>>();
+  for (const [k, vs] of chosen) if (!facetKeys.has(k)) facetKeys.set(k, new Set(vs));
+  const facets: Facet[] = [...facetKeys.entries()].map(([key, all]) => {
+    const count = new Map<string, number>([...all].map((v) => [v, 0]));
+    for (const p of pool) {
+      if (!brandOk(p) || !specsOk(p, key)) continue;
+      const v = spec(p, key);
+      if (v !== undefined && count.has(v)) count.set(v, count.get(v)! + 1);
+    }
+    const values = [...count.entries()].map(([value, n]) => ({ value, count: n }));
+    const nums = values.every((v) => !Number.isNaN(numeric(v.value)) && /\d/.test(v.value));
+    values.sort(nums ? (a, b) => numeric(a.value) - numeric(b.value) : (a, b) => b.count - a.count || a.value.localeCompare(b.value, lang));
+    return { key, values };
+  });
+
+  const list = pool.filter((p) => brandOk(p) && specsOk(p));
   const cmp = {
     popular: (a: Item, b: Item) => a.popularity - b.popularity,
     priceAsc: (a: Item, b: Item) => a.price - b.price,
@@ -174,11 +242,24 @@ export function runQuery(items: Item[], query: Query, lang: Locale) {
   list.sort(cmp);
   const pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
   const page = Math.min(Math.max(1, query.page), pages);
-  return { total: list.length, page, pages, items: list.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE), brands };
+  return { total: list.length, page, pages, items: list.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE), brands, facets, priceRange };
 }
+
+/** A spec choice in the address: "name~value", one `f` parameter each. */
+export const SPEC_SEP = "~";
 
 export function parseQuery(sp: Record<string, string | string[] | undefined>, section?: string): Query {
   const one = (k: string) => (Array.isArray(sp[k]) ? sp[k][0] : sp[k]) ?? "";
+  const all = (k: string) => (Array.isArray(sp[k]) ? sp[k] : sp[k] ? [sp[k]] : []) as string[];
   const sort = (SORTS as readonly string[]).includes(one("sort")) ? (one("sort") as Sort) : "popular";
-  return { section, sub: one("sub") || undefined, brands: one("brand").split(",").filter(Boolean), stock: one("stock") === "1", q: one("q"), sort, page: Number(one("page")) || 1 };
+  const num = (k: string) => {
+    const n = Number(one(k));
+    return one(k) !== "" && Number.isFinite(n) && n >= 0 ? n : undefined;
+  };
+  const specs: Record<string, string[]> = {};
+  for (const f of all("f")) {
+    const i = f.indexOf(SPEC_SEP);
+    if (i > 0) (specs[f.slice(0, i)] ??= []).push(f.slice(i + 1));
+  }
+  return { section, sub: one("sub") || undefined, brands: one("brand").split(",").filter(Boolean), stock: one("stock") === "1", q: one("q"), sort, page: Number(one("page")) || 1, min: num("min"), max: num("max"), specs };
 }

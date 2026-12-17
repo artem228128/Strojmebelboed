@@ -2,17 +2,20 @@
 // collapsible "Filters" bar on phones. All links are computed by the page; this only draws them.
 import type { Dict } from "@/i18n/dict";
 import { PendingLink } from "./Pending";
+import { PriceRange } from "./PriceRange";
 
 export type FilterLink = { key: string; label: string; count?: number; on: boolean; href: string };
 export type FilterData = {
   categories: FilterLink[];
   brands: FilterLink[];
   stock: { on: boolean; href: string };
+  price: { base: string; min?: number; max?: number; floor: number; ceil: number } | null;
+  facets: { key: string; title: string; open: boolean; links: FilterLink[] }[];
   applied: FilterLink[]; // active filters, each linking to the page without it
   resetHref: string | null;
 };
 
-const BRANDS_SHOWN = 8;
+const SHOWN = 6;
 
 function Count({ n, on, fmt }: { n?: number; on?: boolean; fmt: Intl.NumberFormat }) {
   if (n === undefined) return null;
@@ -32,30 +35,66 @@ function Check({ on }: { on: boolean }) {
   );
 }
 
-function Group({ title, children }: { title?: string; children: React.ReactNode }) {
+function Group({ title, children, open = true, badge = 0 }: { title?: string; children: React.ReactNode; open?: boolean; badge?: number }) {
+  if (!title) return <section className="border-t border-line px-5 py-4 first:border-t-0">{children}</section>;
   return (
-    <section className="border-t border-line px-5 py-5 first:border-t-0">
-      {title && <h3 className="mb-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">{title}</h3>}
-      {children}
-    </section>
+    <details open={open} className="group/g border-t border-line first:border-t-0">
+      <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-5 text-[15px] font-semibold text-ink transition-colors hover:text-oak-dark [&::-webkit-details-marker]:hidden">
+        <span className="flex min-w-0 items-center gap-2">
+          <span className="truncate">{title}</span>
+          {badge > 0 && <span className="tnum grid h-5 min-w-5 place-items-center rounded-full bg-oak px-1.5 text-[11px] font-semibold text-white">{badge}</span>}
+        </span>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" className="shrink-0 text-muted transition-transform duration-200 group-open/g:rotate-180" aria-hidden>
+          <path d="M6 9l6 6 6-6" />
+        </svg>
+      </summary>
+      <div className="px-5 pb-5">{children}</div>
+    </details>
+  );
+}
+
+function Checklist({ links, t, fmt }: { links: FilterLink[]; t: Dict["catalog"]; fmt: Intl.NumberFormat }) {
+  const sorted = [...links.filter((b) => b.on), ...links.filter((b) => !b.on)];
+  const first = sorted.slice(0, SHOWN);
+  const rest = sorted.slice(SHOWN);
+  const row = (b: FilterLink) => {
+    const dead = !b.on && b.count === 0;
+    return (
+      <li key={b.key}>
+        <PendingLink
+          href={b.href}
+          aria-current={b.on ? "true" : undefined}
+          aria-disabled={dead || undefined}
+          className={`group/row -mx-2 flex min-h-10 items-center gap-3 rounded-[10px] px-2 text-[15px] transition-colors hover:bg-paper ${dead ? "pointer-events-none opacity-40" : ""}`}
+        >
+          <Check on={b.on} />
+          <span className={`min-w-0 flex-1 truncate ${b.on ? "font-medium" : ""}`}>{b.label}</span>
+          <Count n={b.count} fmt={fmt} />
+        </PendingLink>
+      </li>
+    );
+  };
+  return (
+    <>
+      <ul>{first.map(row)}</ul>
+      {rest.length > 0 && (
+        <details className="group/more">
+          <summary className="mt-1 inline-flex min-h-10 cursor-pointer list-none items-center gap-1.5 text-sm font-medium text-oak-dark hover:text-ink [&::-webkit-details-marker]:hidden">
+            <span className="group-open/more:hidden">{t.fx.showAll.replace("{n}", fmt.format(sorted.length))}</span>
+            <span className="hidden group-open/more:inline">{t.fx.showLess}</span>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" className="transition-transform group-open/more:rotate-180" aria-hidden>
+              <path d="M6 9l6 6 6-6" />
+            </svg>
+          </summary>
+          <ul className="no-scrollbar max-h-[320px] overflow-y-auto overscroll-contain">{rest.map(row)}</ul>
+        </details>
+      )}
+    </>
   );
 }
 
 export function FilterPanel({ data, t, lang, resetButton = false }: { data: FilterData; t: Dict["catalog"]; lang: string; resetButton?: boolean }) {
   const fmt = new Intl.NumberFormat(lang);
-  const brands = [...data.brands.filter((b) => b.on), ...data.brands.filter((b) => !b.on)];
-  const first = brands.slice(0, BRANDS_SHOWN);
-  const rest = brands.slice(BRANDS_SHOWN);
-  const brandRow = (b: FilterLink) => (
-    <li key={b.key}>
-      <PendingLink href={b.href} aria-current={b.on ? "true" : undefined} className="group/row -mx-2 flex min-h-10 items-center gap-3 rounded-[10px] px-2 text-[15px] transition-colors hover:bg-paper">
-        <Check on={b.on} />
-        <span className="min-w-0 flex-1 truncate">{b.label}</span>
-        <Count n={b.count} fmt={fmt} />
-      </PendingLink>
-    </li>
-  );
-
   return (
     <div>
       {data.applied.length > 0 && (
@@ -97,24 +136,6 @@ export function FilterPanel({ data, t, lang, resetButton = false }: { data: Filt
         </ul>
       </Group>
 
-      {brands.length > 1 && (
-        <Group title={t.brand}>
-          <ul>{first.map(brandRow)}</ul>
-          {rest.length > 0 && (
-            <details className="group/more">
-              <summary className="mt-1 inline-flex min-h-10 cursor-pointer list-none items-center gap-1.5 text-sm font-medium text-oak-dark hover:text-ink [&::-webkit-details-marker]:hidden">
-                <span className="group-open/more:hidden">{t.fx.showAll.replace("{n}", fmt.format(brands.length))}</span>
-                <span className="hidden group-open/more:inline">{t.fx.showLess}</span>
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" className="transition-transform group-open/more:rotate-180" aria-hidden>
-                  <path d="M6 9l6 6 6-6" />
-                </svg>
-              </summary>
-              <ul className="no-scrollbar max-h-[320px] overflow-y-auto overscroll-contain">{rest.map(brandRow)}</ul>
-            </details>
-          )}
-        </Group>
-      )}
-
       <Group>
         <PendingLink href={data.stock.href} aria-current={data.stock.on ? "true" : undefined} className="group/row flex min-h-10 items-center justify-between gap-3 text-[15px]">
           <span className="flex items-center gap-2">
@@ -126,6 +147,32 @@ export function FilterPanel({ data, t, lang, resetButton = false }: { data: Filt
           </span>
         </PendingLink>
       </Group>
+
+      {data.price && data.price.ceil > data.price.floor && (
+        <Group title={t.fx.price} badge={data.price.min !== undefined || data.price.max !== undefined ? 1 : 0}>
+          <PriceRange
+            key={`${data.price.min}-${data.price.max}`}
+            base={data.price.base}
+            min={data.price.min}
+            max={data.price.max}
+            floor={data.price.floor}
+            ceil={data.price.ceil}
+            labels={{ from: t.fx.from, to: t.fx.to, apply: t.fx.apply, title: t.fx.price }}
+          />
+        </Group>
+      )}
+
+      {data.brands.length > 1 && (
+        <Group title={t.brand} badge={data.brands.filter((b) => b.on).length}>
+          <Checklist links={data.brands} t={t} fmt={fmt} />
+        </Group>
+      )}
+
+      {data.facets.map((f) => (
+        <Group key={f.key} title={f.title} open={f.open} badge={f.links.filter((l) => l.on).length}>
+          <Checklist links={f.links} t={t} fmt={fmt} />
+        </Group>
+      ))}
 
       {resetButton && data.resetHref && (
         <div className="border-t border-line p-5">

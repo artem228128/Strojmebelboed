@@ -224,3 +224,6 @@ select.field { background-color: var(--white); color: var(--ink); }
 @media (min-width: 1024px) {
   .cat-row { mask-image: linear-gradient(90deg, #000 calc(100% - 48px), transparent); padding-right: 48px; }
 }
+
+/* A quiet scrollbar for the sticky filter column */
+.thin-scroll { scrollbar-width: thin; scrollbar-color: color-mix(in oklab, var(--ink) 18%, transparent) transparent; }

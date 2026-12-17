@@ -64,3 +64,16 @@ export async function localize(items: Item[], lang: Locale): Promise<Item[]> {
   perList.set(lang, out);
   return out;
 }
+
+/** Spec names that make poor filters (maker, seller, weight, area, codes), in the visitor's language. */
+const NO_FACET = /^(Виробник|Продавець|Гарантія|Код|Вага|Площа|Об'єм|Артикул|Штрих)/;
+const skipCache = new Map<Locale, Set<string>>();
+export async function facetSkip(lang: Locale): Promise<Set<string>> {
+  const hit = skipCache.get(lang);
+  if (hit) return hit;
+  const tr = await load();
+  const out = new Set<string>();
+  for (const [uk, row] of Object.entries(tr.keys ?? {})) if (NO_FACET.test(uk)) out.add(row[lang] || uk);
+  skipCache.set(lang, out);
+  return out;
+}

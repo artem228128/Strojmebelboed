@@ -9,7 +9,8 @@ import { CardSkeleton, ListingSkeleton } from "@/components/catalog/Skeletons";
 import { ScrollToCurrent } from "@/components/catalog/ScrollToCurrent";
 import { SortSelect } from "@/components/catalog/SortSelect";
 import { LOCALES, getDict, isLocale, type Locale } from "@/i18n/dict";
-import { SORTS, getItems, parseQuery, runQuery, sectionsOf, type Query } from "@/lib/catalog/source";
+import { facetSkip } from "@/lib/catalog/i18n";
+import { SORTS, SPEC_SEP, getItems, parseQuery, runQuery, sectionsOf, type Query } from "@/lib/catalog/source";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 
@@ -32,13 +33,28 @@ export default function Page({ params, searchParams }: { params: Promise<{ lang:
   );
 }
 
-function href(base: string, q: Query, patch: Partial<Record<"sub" | "brand" | "stock" | "q" | "sort" | "page", string | null>>) {
+type Patch = Partial<Record<"sub" | "brand" | "stock" | "q" | "sort" | "page" | "min" | "max", string | null>> & { f?: string[] };
+
+function href(base: string, q: Query, patch: Patch) {
   const p = new URLSearchParams();
-  const cur: Record<string, string> = { sub: q.sub ?? "", brand: q.brands.join(","), stock: q.stock ? "1" : "", q: q.q, sort: q.sort === "popular" ? "" : q.sort, page: q.page > 1 ? String(q.page) : "" };
-  for (const [k, v] of Object.entries({ ...cur, ...patch })) if (v) p.set(k, v);
+  const cur: Record<string, string> = {
+    sub: q.sub ?? "",
+    brand: q.brands.join(","),
+    stock: q.stock ? "1" : "",
+    min: q.min === undefined ? "" : String(q.min),
+    max: q.max === undefined ? "" : String(q.max),
+    q: q.q,
+    sort: q.sort === "popular" ? "" : q.sort,
+    page: q.page > 1 ? String(q.page) : "",
+  };
+  const { f, ...rest } = patch;
+  for (const [k, v] of Object.entries({ ...cur, ...rest })) if (v) p.set(k, v);
+  for (const x of f ?? specParams(q.specs)) p.append("f", x);
   const s = p.toString();
   return s ? `${base}?${s}` : base;
 }
+
+const specParams = (specs: Record<string, string[]>) => Object.entries(specs).flatMap(([k, vs]) => vs.map((v) => `${k}${SPEC_SEP}${v}`));
 
 async function Body({ params, searchParams }: { params: Promise<{ lang: string; section: string }>; searchParams: SP }) {
   const { lang: raw, section } = await params;
@@ -49,34 +65,53 @@ async function Body({ params, searchParams }: { params: Promise<{ lang: string; 
   const sec = section === "all" ? null : sections.find((s) => s.id === section);
   if (section !== "all" && !sec) notFound();
   const query = parseQuery(await searchParams, sec?.id);
-  const res = runQuery(items, query, lang);
+  const res = runQuery(items, query, lang, await facetSkip(lang));
   const base = `/${lang}/catalog/${section}`;
   const num = new Intl.NumberFormat(lang);
   const title = sec ? sec.name : t.all;
   const subs = sec ? sec.subs : sections.map((s) => ({ id: s.id, name: s.name, count: s.count }));
-  const active = !!(query.sub || query.brands.length || query.stock || query.q);
-  const activeCount = (query.sub ? 1 : 0) + (query.stock ? 1 : 0) + query.brands.length;
+  const specCount = Object.values(query.specs).reduce((n, v) => n + v.length, 0);
+  const hasPrice = query.min !== undefined || query.max !== undefined;
+  const active = !!(query.sub || query.brands.length || query.stock || query.q || specCount || hasPrice);
+  const activeCount = (query.sub ? 1 : 0) + (query.stock ? 1 : 0) + query.brands.length + specCount + (hasPrice ? 1 : 0);
 
   const categories = [{ id: "", name: t.all, count: sec ? sec.count : items.length }, ...subs].map((c) => ({
     key: c.id || "all",
     label: c.name,
     count: c.count,
     on: sec ? (query.sub ?? "") === c.id : c.id === "",
-    href: sec ? href(base, query, { sub: c.id || null, brand: null, page: null }) : c.id ? `/${lang}/catalog/${c.id}` : base,
+    href: sec ? href(base, query, { sub: c.id || null, brand: null, page: null, f: [] }) : c.id ? `/${lang}/catalog/${c.id}` : base,
   }));
   const brandLinks = res.brands.map((b) => {
     const on = query.brands.includes(b.name);
     const next = on ? query.brands.filter((x) => x !== b.name) : [...query.brands, b.name];
     return { key: b.name, label: b.name, count: b.count, on, href: href(base, query, { brand: next.join(",") || null, page: null }) };
   });
+  const facetLinks = res.facets.map((f, i) => {
+    const chosen = query.specs[f.key] ?? [];
+    return {
+      key: f.key,
+      title: f.key,
+      open: i < 3 || chosen.length > 0,
+      links: f.values.map((v) => {
+        const on = chosen.includes(v.value);
+        const next = { ...query.specs, [f.key]: on ? chosen.filter((x) => x !== v.value) : [...chosen, v.value] };
+        return { key: `${f.key}${SPEC_SEP}${v.value}`, label: v.value, count: v.count, on, href: href(base, query, { page: null, f: specParams(next) }) };
+      }),
+    };
+  });
   const subName = query.sub ? subs.find((x) => x.id === query.sub)?.name : null;
   const filters: FilterData = {
     categories,
     brands: brandLinks,
     stock: { on: query.stock, href: href(base, query, { stock: query.stock ? null : "1", page: null }) },
+    price: sec ? { base: href(base, query, { min: null, max: null, page: null }), min: query.min, max: query.max, floor: res.priceRange.min, ceil: res.priceRange.max } : null,
+    facets: facetLinks,
     applied: [
       ...(subName ? [{ key: "sub", label: subName, on: true, href: href(base, query, { sub: null, brand: null, page: null }) }] : []),
       ...brandLinks.filter((b) => b.on),
+      ...(hasPrice ? [{ key: "price", label: `€ ${query.min ?? res.priceRange.min} – ${query.max ?? res.priceRange.max}`, on: true, href: href(base, query, { min: null, max: null, page: null }) }] : []),
+      ...facetLinks.flatMap((f) => f.links.filter((l) => l.on)),
       ...(query.stock ? [{ key: "stock", label: t.onlyInStock, on: true, href: href(base, query, { stock: null, page: null }) }] : []),
     ],
     resetHref: active ? base : null,
@@ -103,7 +138,7 @@ async function Body({ params, searchParams }: { params: Promise<{ lang: string; 
       </ScrollToCurrent>
 
       <div className="mt-6 grid grid-cols-1 gap-4 lg:mt-8 lg:grid-cols-12 lg:gap-10">
-        <aside className="hidden h-fit overflow-hidden rounded-[var(--radius-md)] bg-white lg:sticky lg:top-24 lg:col-span-3 lg:block">
+        <aside className="thin-scroll hidden h-fit overflow-y-auto overscroll-contain rounded-[var(--radius-md)] bg-white lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7rem)] lg:col-span-3 lg:block">
           <div className="flex items-center justify-between gap-3 px-5 pb-3 pt-5">
             <p className="flex items-center gap-2 text-lg font-medium tracking-tight">
               {t.filters}
