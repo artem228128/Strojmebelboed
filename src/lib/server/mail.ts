@@ -52,6 +52,8 @@ export function queueMail(m: Mail) {
  */
 export async function siteUrl() {
   if (process.env.SITE_URL) return process.env.SITE_URL.replace(/\/$/, "");
+  // Set by Vercel itself (not by the visitor), so it is as safe as SITE_URL.
+  if (process.env.VERCEL_PROJECT_PRODUCTION_URL) return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;
   if (process.env.NODE_ENV === "production") throw new Error("SITE_URL must be set in production");
   const h = await headers();
   return `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host") ?? "localhost:3000"}`;

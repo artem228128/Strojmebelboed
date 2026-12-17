@@ -54,11 +54,16 @@ export async function POST(req: Request) {
   const locale = localeOf(req);
   const id = createRequest({ kind, locale, userId: user?.id ?? null, projectId, name, email, phone, city, message, payload: rest });
 
-  const base = await siteUrl();
-  queueMail({ ...receivedMail(locale, name, kind, `${base}/${locale}/account`), to: email, kind: "request_received" });
-  for (const s of staffRecipients()) {
-    const l = isLocale(s.locale) ? s.locale : "en";
-    queueMail({ ...staffMail(l, { kind, name, email, phone, message }, `${base}/${l}/staff/r/${id}`), to: s.email, kind: "staff_new_request" });
+  // Emails never decide the answer: the request is saved either way.
+  try {
+    const base = await siteUrl();
+    queueMail({ ...receivedMail(locale, name, kind, `${base}/${locale}/account`), to: email, kind: "request_received" });
+    for (const s of staffRecipients()) {
+      const l = isLocale(s.locale) ? s.locale : "en";
+      queueMail({ ...staffMail(l, { kind, name, email, phone, message }, `${base}/${l}/staff/r/${id}`), to: s.email, kind: "staff_new_request" });
+    }
+  } catch (e) {
+    console.error("[leads] emails not sent", e);
   }
   return Response.json({ ok: true, id });
 }
