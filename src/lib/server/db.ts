@@ -175,7 +175,6 @@ export const now = () => new Date().toISOString();
 
 /** For /api/health: which database this instance uses, without revealing the address or token. */
 export function dbInfo() {
-  const names = Object.keys(process.env).filter((k) => k.includes("TURSO"));
   const fp = REMOTE ? createHash("sha256").update(REMOTE).digest("hex").slice(0, 10) : null;
-  return { mode: REMOTE ? "turso" : "file", fingerprint: fp, tokenSet: !!REMOTE_TOKEN, envNames: names };
+  return { mode: REMOTE ? "turso" : "file", fingerprint: fp, tokenSet: !!REMOTE_TOKEN };
 }
