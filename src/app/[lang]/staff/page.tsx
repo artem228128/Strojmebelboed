@@ -1,0 +1,103 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
+import { StatusPill } from "@/components/account/StatusPill";
+import { fmtDate, NoAccess, StaffNav } from "@/components/staff/StaffNav";
+import { getDict, isLocale, type Dict, type Locale } from "@/i18n/dict";
+import { currentUser, isStaff } from "@/lib/server/auth";
+import { listRequests, REQUEST_STATUSES, requestCounts, type RequestKind, type RequestStatus } from "@/lib/server/repo";
+
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
+  return { title: getDict((await params).lang).staff.title, robots: { index: false } };
+}
+
+type SP = Promise<{ status?: string; kind?: string; mine?: string }>;
+
+export default async function Page({ params, searchParams }: { params: Promise<{ lang: string }>; searchParams: SP }) {
+  const { lang: raw } = await params;
+  const lang = (isLocale(raw) ? raw : "nl") as Locale;
+  return (
+    <div className="wrap py-10 lg:py-14">
+      <Suspense fallback={<div className="skel h-96" />}>
+        <Requests lang={lang} t={getDict(lang)} searchParams={searchParams} />
+      </Suspense>
+    </div>
+  );
+}
+
+const KINDS: RequestKind[] = ["configurator", "studio", "order"];
+
+async function Requests({ lang, t, searchParams }: { lang: Locale; t: Dict; searchParams: SP }) {
+  const user = await currentUser();
+  if (!isStaff(user)) return <NoAccess lang={lang} t={t} />;
+  const sp = await searchParams;
+  const status = sp.status === "all" ? undefined : REQUEST_STATUSES.includes(sp.status as RequestStatus) ? (sp.status as RequestStatus) : "open";
+  const kind = KINDS.includes(sp.kind as RequestKind) ? (sp.kind as RequestKind) : undefined;
+  const mine = sp.mine === "1";
+  const rows = listRequests({ status, kind, assignee: mine ? user.id : undefined });
+  const counts = requestCounts();
+  const open = (counts.new ?? 0) + (counts.in_progress ?? 0) + (counts.waiting_client ?? 0);
+  const all = Object.values(counts).reduce((a, b) => a + b, 0);
+
+  const href = (patch: Record<string, string | undefined>) => {
+    const q = new URLSearchParams();
+    const next = { status: sp.status, kind: sp.kind, mine: sp.mine, ...patch };
+    for (const [k, v] of Object.entries(next)) if (v) q.set(k, v);
+    const s = q.toString();
+    return `/${lang}/staff${s ? `?${s}` : ""}`;
+  };
+
+  return (
+    <>
+      <StaffNav lang={lang} t={t} active="requests" admin={user.role === "admin"} />
+      <div className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+        <Link href={href({ status: undefined })} className="chip" aria-current={status === "open" ? "true" : undefined}>{t.staff.open} <span className="n">{open}</span></Link>
+        {REQUEST_STATUSES.map((s) => (
+          <Link key={s} href={href({ status: s })} className="chip" aria-current={status === s ? "true" : undefined}>{t.acc.rstatus[s]} <span className="n">{counts[s] ?? 0}</span></Link>
+        ))}
+        <Link href={href({ status: "all" })} className="chip" aria-current={sp.status === "all" ? "true" : undefined}>{t.staff.all} <span className="n">{all}</span></Link>
+      </div>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Link href={href({ kind: undefined })} className="chip" aria-current={!kind ? "true" : undefined}>{t.staff.kind}: {t.staff.all}</Link>
+        {KINDS.map((k) => (
+          <Link key={k} href={href({ kind: k })} className="chip" aria-current={kind === k ? "true" : undefined}>{t.acc.kinds[k]}</Link>
+        ))}
+        <Link href={href({ mine: mine ? undefined : "1" })} className="chip" aria-current={mine ? "true" : undefined}>{t.staff.assignee}: {user.name}</Link>
+      </div>
+
+      {rows.length ? (
+        <div className="mt-6 overflow-x-auto rounded-[var(--radius-lg)] bg-white">
+          <table className="w-full min-w-[760px] text-left text-sm">
+            <thead className="border-b border-line text-xs uppercase tracking-wide text-muted">
+              <tr>
+                <th className="px-5 py-3 font-medium">{t.staff.created}</th>
+                <th className="px-5 py-3 font-medium">{t.staff.kind}</th>
+                <th className="px-5 py-3 font-medium">{t.staff.client}</th>
+                <th className="px-5 py-3 font-medium">{t.staff.assignee}</th>
+                <th className="px-5 py-3 font-medium">{t.staff.status}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {rows.map((r) => (
+                <tr key={r.id} className="relative hover:bg-paper">
+                  <td className="tnum whitespace-nowrap px-5 py-4 text-muted">{fmtDate(lang, r.created_at)}</td>
+                  <td className="px-5 py-4">
+                    <Link href={`/${lang}/staff/r/${r.id}`} className="font-medium after:absolute after:inset-0">{t.acc.kinds[r.kind]}</Link>
+                  </td>
+                  <td className="px-5 py-4">
+                    <span className="block">{r.name}</span>
+                    <span className="block text-muted">{r.email}</span>
+                  </td>
+                  <td className="px-5 py-4 text-muted">{r.assignee_name ?? t.staff.unassigned}</td>
+                  <td className="px-5 py-4"><StatusPill status={r.status} label={t.acc.rstatus[r.status]} /></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <p className="mt-6 rounded-[var(--radius-lg)] bg-white p-8 text-muted">{t.staff.empty}</p>
+      )}
+    </>
+  );
+}

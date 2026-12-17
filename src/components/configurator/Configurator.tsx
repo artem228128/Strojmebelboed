@@ -1,0 +1,329 @@
+"use client";
+import dynamic from "next/dynamic";
+import { useEffect, useMemo, useState } from "react";
+import { DECORS, decorById } from "@/lib/configurator/catalog";
+import { FILLS, LIMITS, PRESETS, hardware, parts, quote, validate } from "@/lib/configurator/engine";
+import { useMe } from "@/components/auth/useMe";
+import { useConfigurator, useHydrated } from "@/lib/configurator/store";
+import type { Config, DoorType, HandleType } from "@/lib/configurator/types";
+import { fmt, type Dict, type Locale } from "@/i18n/dict";
+import { AiAssistant } from "./AiAssistant";
+import { SendDialog } from "./SendDialog";
+
+const Viewer = dynamic(() => import("./Viewer").then((m) => m.Viewer), {
+  ssr: false,
+  loading: () => <div className="h-full w-full animate-pulse bg-cream" />,
+});
+
+const eur = (v: number, lang: string) => new Intl.NumberFormat(lang, { style: "currency", currency: "EUR" }).format(v);
+
+type Tab = "size" | "layout" | "fronts" | "materials" | "extras";
+
+export function Configurator({ lang, t, preset, decor, project }: { lang: Locale; t: Dict; preset?: string; decor?: string; project?: string }) {
+  const s = useConfigurator();
+  const c = s.config;
+  const mounted = useHydrated();
+  const [tab, setTab] = useState<Tab>("size");
+  const [doorsOpen, setDoorsOpen] = useState(false);
+  const [savedFlash, setSavedFlash] = useState<false | "local" | "cloud">(false);
+  const me = useMe();
+  const [sendOpen, setSendOpen] = useState(false);
+
+  useEffect(() => {
+    if (preset && PRESETS[preset]) useConfigurator.getState().replace(PRESETS[preset]);
+    if (decor && DECORS.some((d) => d.id === decor)) useConfigurator.getState().set({ frontDecor: decor });
+  }, [preset, decor]);
+
+  // ?project=<id> opens a project saved in the account.
+  useEffect(() => {
+    if (!project) return;
+    let off = false;
+    fetch(`/api/projects/${encodeURIComponent(project)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (off || !d?.project) return;
+        const st = useConfigurator.getState();
+        st.replace(d.project.config);
+        if (d.project.mine) useConfigurator.setState({ projectId: d.project.id, projects: [{ id: d.project.id, name: d.project.name, config: d.project.config, updatedAt: Date.parse(d.project.updated_at) }, ...st.projects.filter((x) => x.id !== d.project.id)] });
+      });
+    return () => {
+      off = true;
+    };
+  }, [project]);
+
+  const issues = useMemo(() => validate(c), [c]);
+  const q = useMemo(() => quote(c), [c]);
+  const P = useMemo(() => parts(c), [c]);
+  const H = useMemo(() => hardware(c), [c]);
+  const hasErrors = issues.some((i) => i.level === "error");
+
+  if (!mounted) return <div className="h-[70vh] animate-pulse bg-cream" />;
+
+  const save = async () => {
+    const id = s.save();
+    let cloud = false;
+    if (me.user) {
+      const p = useConfigurator.getState().projects.find((x) => x.id === id);
+      const res = await fetch("/api/projects", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ id, name: p?.name ?? `${c.type} ${c.width}×${c.height}`, config: c, total: q.total }),
+      }).catch(() => null);
+      cloud = !!res?.ok;
+    }
+    setSavedFlash(cloud ? "cloud" : "local");
+    setTimeout(() => setSavedFlash(false), 2000);
+  };
+  const exportJson = () => {
+    const blob = new Blob([JSON.stringify({ config: c, parts: P, hardware: H, quote: q }, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `awa-project-${c.type}-${c.width}x${c.height}.json`;
+    a.click();
+  };
+
+  return (
+    <div className="wrap py-8">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <h1 className="mr-3 display w-full text-4xl sm:w-auto">{t.cfg.title}</h1>
+          {(Object.keys(PRESETS) as (keyof typeof t.cfg.presets)[]).map((k) => (
+            <button key={k} onClick={() => s.replace(PRESETS[k])} className={`chip ${c.type === k ? "!border-ink !bg-ink !text-white" : ""}`}>
+              {t.cfg.presets[k]}
+            </button>
+          ))}
+        </div>
+        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap">
+          <button onClick={save} className="btn-ghost">{savedFlash ? `✓ ${savedFlash === "cloud" ? t.acc.savedCloud : t.cfg.saved}` : t.cfg.save}</button>
+          <button onClick={exportJson} className="btn-ghost">{t.cfg.exportJson}</button>
+          <button onClick={() => setSendOpen(true)} className="btn-primary col-span-2">{t.cfg.send}</button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="relative h-[52svh] min-h-[340px] min-w-0 overflow-hidden rounded-[var(--radius-lg)] bg-[#efe9e0] lg:h-[640px]">
+          <Viewer config={c} doorsOpen={doorsOpen} />
+          {c.doors !== "none" && (
+            <button onClick={() => setDoorsOpen(!doorsOpen)} className="absolute left-4 top-4 btn-ghost !min-h-10 bg-white/90 backdrop-blur">
+              {doorsOpen ? t.cfg.showDoors : t.cfg.hideDoors}
+            </button>
+          )}
+          <div className="absolute bottom-4 left-4 rounded-[var(--radius-md)] border border-line bg-white/90 px-4 py-2.5 backdrop-blur">
+            <div className="text-xs text-muted">{t.cfg.total}</div>
+            <div className="tnum text-2xl font-semibold tracking-tight sm:text-3xl">{eur(q.total, lang)}</div>
+          </div>
+        </div>
+
+        <div className="card min-w-0">
+          <div className="no-scrollbar flex overflow-x-auto border-b border-line text-sm">
+            {(Object.keys(t.cfg.tabs) as Tab[]).map((k) => (
+              <button key={k} onClick={() => setTab(k)} className={`flex-1 whitespace-nowrap px-3 py-3 ${tab === k ? "border-b-2 border-oak font-medium" : "text-muted"}`}>
+                {t.cfg.tabs[k]}
+              </button>
+            ))}
+          </div>
+          <div className="max-h-[580px] space-y-5 overflow-y-auto p-5">
+            {tab === "size" && (
+              <>
+                {(["width", "height", "depth"] as const).map((k) => (
+                  <Slider key={k} label={t.cfg[k]} unit={t.cfg.mm} value={c[k]} min={LIMITS[k][0]} max={LIMITS[k][1]} step={10} onChange={(v) => s.set({ [k]: v } as Partial<Config>)} />
+                ))}
+                <div>
+                  <span className="label">{t.cfg.sections}</span>
+                  <div className="flex items-center gap-3">
+                    <button className="btn-ghost px-3 py-1" onClick={() => s.removeSection(c.sections.length - 1)} disabled={c.sections.length <= 1}>−</button>
+                    <span className="w-6 text-center">{c.sections.length}</span>
+                    <button className="btn-ghost px-3 py-1" onClick={s.addSection} disabled={c.sections.length >= LIMITS.sections[1]}>+</button>
+                    <span className="text-xs text-muted">≈ {Math.round((c.width - (c.sections.length + 1) * 18) / c.sections.length)} {t.cfg.mm}</span>
+                  </div>
+                </div>
+              </>
+            )}
+            {tab === "layout" &&
+              c.sections.map((sec, i) => (
+                <div key={i} className="rounded-[var(--radius-sm)] border border-line p-3">
+                  <div className="mb-2 flex items-center justify-between">
+                    <span className="font-medium">{t.cfg.section} {i + 1}</span>
+                    {c.sections.length > 1 && (
+                      <button onClick={() => s.removeSection(i)} className="text-xs text-muted hover:text-[#9c3b2b]">{t.cfg.remove}</button>
+                    )}
+                  </div>
+                  <select className="field" value={sec.fill} onChange={(e) => s.setSection(i, { fill: e.target.value as typeof sec.fill, drawers: e.target.value.startsWith("drawers") && !sec.drawers ? 3 : sec.drawers, shelves: sec.shelves || 3 })}>
+                    {FILLS.map((f) => (
+                      <option key={f} value={f}>{t.cfg.fills[f]}</option>
+                    ))}
+                  </select>
+                  <div className="mt-2 grid grid-cols-2 gap-2">
+                    {sec.fill !== "open" && sec.fill !== "rod" && sec.fill !== "drawers" && (
+                      <Counter label={t.cfg.shelves} value={sec.shelves} min={0} max={LIMITS.shelves[1]} onChange={(v) => s.setSection(i, { shelves: v })} />
+                    )}
+                    {sec.fill.startsWith("drawers") && <Counter label={t.cfg.drawers} value={sec.drawers} min={1} max={LIMITS.drawers[1]} onChange={(v) => s.setSection(i, { drawers: v })} />}
+                  </div>
+                </div>
+              ))}
+            {tab === "fronts" && (
+              <>
+                <Choice label={t.cfg.doors} value={c.doors} options={t.cfg.doorTypes} onChange={(v) => s.set({ doors: v as DoorType })} />
+                <Choice label={t.cfg.handle} value={c.handle} options={t.cfg.handles} onChange={(v) => s.set({ handle: v as HandleType })} />
+              </>
+            )}
+            {tab === "materials" && (
+              <>
+                <DecorPicker label={t.cfg.body} value={c.bodyDecor} usage="body" onChange={(v) => s.set({ bodyDecor: v })} />
+                <DecorPicker label={t.cfg.front} value={c.frontDecor} usage="front" onChange={(v) => s.set({ frontDecor: v })} />
+              </>
+            )}
+            {tab === "extras" && (
+              <>
+                <Toggle label={t.cfg.plinth} value={c.plinth} onChange={(v) => s.set({ plinth: v })} />
+                <Toggle label={t.cfg.lighting} value={c.lighting} onChange={(v) => s.set({ lighting: v })} />
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">
+        <AiAssistant lang={lang} t={t.ai} />
+        <div className="space-y-5">
+          <section className="card p-5">
+            <h2 className="mb-3 display text-2xl">{t.cfg.checks}</h2>
+            {issues.length === 0 ? (
+              <p className="text-sm text-[#4d6b45]">✓ {t.cfg.allGood}</p>
+            ) : (
+              <ul className="space-y-2 text-sm">
+                {issues.map((i, k) => (
+                  <li key={k} className={`rounded-[var(--radius-sm)] px-3 py-2 ${i.level === "error" ? "bg-[#f6e6e1] text-[#8a3324]" : "bg-[#f5ebdc] text-[#7d4a17]"}`}>
+                    {i.level === "error" ? "✕ " : "! "}
+                    {fmt(t.issues[i.code as keyof typeof t.issues] ?? i.code, i.params)}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+          <section className="card p-5">
+            <h2 className="mb-3 display text-2xl">{t.cfg.price}</h2>
+            <dl className="space-y-1.5 text-sm">
+              {q.lines.map((l) => (
+                <div key={l.key} className="flex justify-between">
+                  <dt className="text-muted">{t.cfg.priceLines[l.key as keyof typeof t.cfg.priceLines]}</dt>
+                  <dd>{eur(l.amount, lang)}</dd>
+                </div>
+              ))}
+              <div className="flex justify-between border-t border-line pt-2"><dt>{t.cfg.net}</dt><dd>{eur(q.net, lang)}</dd></div>
+              <div className="flex justify-between"><dt className="text-muted">{t.cfg.vat}</dt><dd>{eur(q.vat, lang)}</dd></div>
+              <div className="flex justify-between pt-1 display text-3xl"><dt>{t.cfg.total}</dt><dd>{eur(q.total, lang)}</dd></div>
+            </dl>
+          </section>
+        </div>
+      </div>
+
+      <details className="mt-5 card p-5" open>
+        <summary className="cursor-pointer display text-2xl">{t.cfg.spec}</summary>
+        <div className="mt-4 grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <div className="-mx-5 min-w-0 overflow-x-auto px-5">
+          <table className="w-full min-w-[480px] text-sm">
+            <caption className="mb-2 text-left font-medium">{t.cfg.parts}</caption>
+            <thead className="text-left text-xs text-muted">
+              <tr><th className="py-1">#</th><th></th><th>{t.cfg.material}</th><th>{t.cfg.dims}</th><th className="text-right">{t.cfg.qty}</th></tr>
+            </thead>
+            <tbody>
+              {P.map((p, i) => (
+                <tr key={i} className="border-t border-line">
+                  <td className="py-1 text-muted">{i + 1}</td>
+                  <td>{p.name}</td>
+                  <td>{p.material === "hdf" ? "HDF 4 mm" : decorById(p.material).supplierCode}</td>
+                  <td>{Math.round(p.length)} × {Math.round(p.width)} × {p.thickness}</td>
+                  <td className="text-right">{p.qty}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          </div>
+          <table className="w-full self-start text-sm">
+            <caption className="mb-2 text-left font-medium">{t.cfg.hardwareTitle}</caption>
+            <tbody>
+              {H.map((h) => (
+                <tr key={h.id} className="border-t border-line">
+                  <td className="py-1">{h.name}</td>
+                  <td className="text-right">{h.qty}</td>
+                  <td className="text-right text-muted">{eur(h.qty * h.unitPrice, lang)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </details>
+
+      {sendOpen && <SendDialog t={t.cfg} hasErrors={hasErrors} onClose={() => setSendOpen(false)} payload={{ config: c, quote: q }} projectId={s.projectId} />}
+    </div>
+  );
+}
+
+function Slider({ label, unit, value, min, max, step, onChange }: { label: string; unit: string; value: number; min: number; max: number; step: number; onChange: (v: number) => void }) {
+  return (
+    <div>
+      <div className="flex items-center justify-between">
+        <span className="label">{label}</span>
+        <span className="flex items-center gap-1 text-sm">
+          <input type="number" className="tnum w-20 rounded-[var(--radius-sm)] border border-line bg-white px-2 py-1 text-right" value={value} min={min} max={max} step={step} onChange={(e) => onChange(Number(e.target.value))} />
+          {unit}
+        </span>
+      </div>
+      <input type="range" className="w-full accent-[var(--oak)]" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} />
+    </div>
+  );
+}
+
+function Counter({ label, value, min, max, onChange }: { label: string; value: number; min: number; max: number; onChange: (v: number) => void }) {
+  return (
+    <div>
+      <span className="label">{label}</span>
+      <div className="flex items-center gap-2">
+        <button className="btn-ghost px-3 py-0.5" onClick={() => onChange(Math.max(min, value - 1))}>−</button>
+        <span className="w-5 text-center text-sm">{value}</span>
+        <button className="btn-ghost px-3 py-0.5" onClick={() => onChange(Math.min(max, value + 1))}>+</button>
+      </div>
+    </div>
+  );
+}
+
+function Choice({ label, value, options, onChange }: { label: string; value: string; options: Record<string, string>; onChange: (v: string) => void }) {
+  return (
+    <div>
+      <span className="label">{label}</span>
+      <div className="grid grid-cols-2 gap-2">
+        {Object.entries(options).map(([k, v]) => (
+          <button key={k} onClick={() => onChange(k)} className={`rounded-[var(--radius-sm)] border px-3 py-2 text-sm ${value === k ? "border-oak bg-cream" : "border-line hover:border-ink/40"}`}>
+            {v}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Toggle({ label, value, onChange }: { label: string; value: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <label className="flex cursor-pointer items-center justify-between">
+      <span className="text-sm">{label}</span>
+      <input type="checkbox" className="h-5 w-5 accent-[var(--oak)]" checked={value} onChange={(e) => onChange(e.target.checked)} />
+    </label>
+  );
+}
+
+function DecorPicker({ label, value, usage, onChange }: { label: string; value: string; usage: "body" | "front"; onChange: (v: string) => void }) {
+  return (
+    <div>
+      <span className="label">{label}</span>
+      <div className="grid grid-cols-3 gap-2">
+        {DECORS.filter((d) => d.usage.includes(usage)).map((d) => (
+          <button key={d.id} onClick={() => onChange(d.id)} title={`${d.name} · ${d.supplierCode}`} className={`overflow-hidden rounded-[var(--radius-sm)] border text-left ${value === d.id ? "border-oak ring-2 ring-oak/30" : "border-line"}`}>
+            <span className="block h-12" style={{ background: d.color }} />
+            <span className="block truncate px-1.5 py-1 text-[11px]">{d.name}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}

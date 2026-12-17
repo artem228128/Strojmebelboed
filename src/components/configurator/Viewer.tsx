@@ -1,0 +1,191 @@
+"use client";
+import { Canvas } from "@react-three/fiber";
+import { Bounds, ContactShadows, Html, OrbitControls } from "@react-three/drei";
+import { useMemo, useSyncExternalStore } from "react";
+import * as THREE from "three";
+import { decorById } from "@/lib/configurator/catalog";
+import { BACK_T, T, layout } from "@/lib/configurator/engine";
+import type { Config } from "@/lib/configurator/types";
+
+const S = 1 / 1000; // mm → m
+const texCache = new Map<string, THREE.Texture>();
+
+function grainTexture(color: string) {
+  if (typeof document === "undefined") return null;
+  const hit = texCache.get(color);
+  if (hit) return hit;
+  const c = document.createElement("canvas");
+  c.width = 256;
+  c.height = 1024;
+  const g = c.getContext("2d")!;
+  g.fillStyle = color;
+  g.fillRect(0, 0, c.width, c.height);
+  const base = new THREE.Color(color);
+  for (let i = 0; i < 140; i++) {
+    const x = Math.random() * c.width;
+    const shade = base.clone().offsetHSL(0, 0, (Math.random() - 0.5) * 0.12);
+    g.strokeStyle = `#${shade.getHexString()}`;
+    g.globalAlpha = 0.25 + Math.random() * 0.35;
+    g.lineWidth = 0.5 + Math.random() * 2.5;
+    g.beginPath();
+    g.moveTo(x, 0);
+    for (let y = 0; y <= c.height; y += 32) g.lineTo(x + Math.sin(y / 90 + i) * 4, y);
+    g.stroke();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  texCache.set(color, tex);
+  return tex;
+}
+
+function useDecorMaterial(id: string) {
+  return useMemo(() => {
+    const d = decorById(id);
+    const woody = /oak|walnut|veneer/.test(d.id);
+    return new THREE.MeshStandardMaterial({
+      color: woody ? "#ffffff" : d.color,
+      map: woody ? grainTexture(d.color) : null,
+      roughness: d.roughness,
+      metalness: 0,
+    });
+  }, [id]);
+}
+
+function Box({ w, h, d, x, y, z, m }: { w: number; h: number; d: number; x: number; y: number; z: number; m: THREE.Material }) {
+  return (
+    <mesh position={[x * S, y * S, z * S]} material={m} castShadow receiveShadow>
+      <boxGeometry args={[Math.max(w, 1) * S, Math.max(h, 1) * S, Math.max(d, 1) * S]} />
+    </mesh>
+  );
+}
+
+const metal = new THREE.MeshStandardMaterial({ color: "#9a9a9a", metalness: 0.8, roughness: 0.3 });
+const dark = new THREE.MeshStandardMaterial({ color: "#2b2b2b", metalness: 0.4, roughness: 0.5 });
+const backMat = new THREE.MeshStandardMaterial({ color: "#d9d3c8", roughness: 0.9 });
+const ledMat = new THREE.MeshStandardMaterial({ color: "#fff6dc", emissive: "#ffe9b0", emissiveIntensity: 2 });
+
+function Furniture({ c, doorsOpen, dims }: { c: Config; doorsOpen: boolean; dims: boolean }) {
+  const L = useMemo(() => layout(c), [c]);
+  const body = useDecorMaterial(c.bodyDecor);
+  const front = useDecorMaterial(c.frontDecor);
+  const glassy = useMemo(() => {
+    const m = front.clone();
+    m.transparent = true;
+    m.opacity = 0.18;
+    m.depthWrite = false;
+    return m;
+  }, [front]);
+  const D = c.depth - BACK_T;
+  const innerD = c.doors === "sliding" ? D - 100 : D;
+  const y0 = L.plinthH;
+  const n = c.sections.length;
+  const handleY = c.type === "wardrobe" ? Math.min(1050, y0 + L.carcassH / 2) : y0 + L.carcassH - 70;
+
+  return (
+    <group position={[(-c.width / 2) * S, 0, (-c.depth / 2) * S]}>
+      {c.plinth && <Box w={c.width - 20} h={L.plinthH - 10} d={T} x={c.width / 2} y={(L.plinthH - 10) / 2} z={c.depth - 60} m={body} />}
+      <Box w={c.width} h={L.carcassH} d={BACK_T} x={c.width / 2} y={y0 + L.carcassH / 2} z={BACK_T / 2} m={backMat} />
+      {Array.from({ length: n + 1 }).map((_, i) => {
+        const x = i === 0 ? T / 2 : L.sections[i - 1].x0 + L.sections[i - 1].width + T / 2;
+        return <Box key={`side${i}`} w={T} h={L.carcassH} d={D} x={x} y={y0 + L.carcassH / 2} z={BACK_T + D / 2} m={body} />;
+      })}
+      {L.sections.map((s, i) => {
+        const cx = s.x0 + s.width / 2;
+        const inY = y0 + T;
+        return (
+          <group key={`s${i}`}>
+            <Box w={s.width} h={T} d={D} x={cx} y={y0 + T / 2} z={BACK_T + D / 2} m={body} />
+            <Box w={s.width} h={T} d={D} x={cx} y={y0 + L.carcassH - T / 2} z={BACK_T + D / 2} m={body} />
+            {s.shelves.map((sy, k) => (
+              <Box key={`sh${k}`} w={s.width - 2} h={T} d={innerD - 20} x={cx} y={inY + sy + T / 2} z={BACK_T + (innerD - 20) / 2} m={body} />
+            ))}
+            {s.rod !== null && (
+              <mesh position={[cx * S, (inY + s.rod) * S, (BACK_T + innerD / 2) * S]} rotation={[0, 0, Math.PI / 2]} material={metal} castShadow>
+                <cylinderGeometry args={[0.012, 0.012, s.width * S, 16]} />
+              </mesh>
+            )}
+            {s.drawers.map((d, k) =>
+              s.drawerFronts ? (
+                <group key={`dr${k}`}>
+                  <Box w={s.width + 2 * T - 3} h={d.h + (2 * T) / s.drawers.length - 3} d={T} x={cx} y={y0 + 1.5 + k * (d.h + (2 * T) / s.drawers.length) + (d.h + (2 * T) / s.drawers.length) / 2} z={c.depth + T / 2} m={front} />
+                  {c.handle !== "push" && c.handle !== "gola" && (
+                    <Box w={c.handle === "bar" ? 160 : 30} h={12} d={c.handle === "bar" ? 25 : 30} x={cx} y={y0 + k * (d.h + (2 * T) / s.drawers.length) + d.h - 30} z={c.depth + T + 12} m={c.handle === "bar" ? metal : dark} />
+                  )}
+                </group>
+              ) : (
+                <Box key={`dr${k}`} w={s.width - 26} h={d.h - 20} d={T} x={cx} y={inY + d.y + d.h / 2} z={BACK_T + innerD - 40} m={front} />
+              ),
+            )}
+            {c.lighting && <Box w={s.width - 60} h={6} d={20} x={cx} y={y0 + L.carcassH - T - 3} z={BACK_T + D - 60} m={ledMat} />}
+          </group>
+        );
+      })}
+      {L.leaves.map((l, i) => {
+        const hinged = c.doors === "hinged";
+        const leftHinge = i % 2 === 0;
+        const pivotX = leftHinge ? l.x : l.x + l.w;
+        const angle = hinged && doorsOpen ? (leftHinge ? -1.75 : 1.75) : 0;
+        const mat = !hinged && doorsOpen ? glassy : front;
+        const localX = leftHinge ? l.w / 2 : -l.w / 2;
+        const handleX = leftHinge ? l.w - 40 : -(l.w - 40);
+        return (
+          <group key={`leaf${i}`} position={[pivotX * S, 0, (l.z + T / 2) * S]} rotation={[0, angle, 0]}>
+            <Box w={l.w} h={l.h} d={T} x={localX} y={l.y + l.h / 2} z={0} m={mat} />
+            {hinged && c.handle === "bar" && <Box w={12} h={Math.min(320, l.h / 3)} d={25} x={handleX} y={handleY} z={T / 2 + 12} m={metal} />}
+            {hinged && c.handle === "knob" && <Box w={30} h={30} d={30} x={handleX} y={handleY} z={T / 2 + 15} m={dark} />}
+          </group>
+        );
+      })}
+      {c.handle === "gola" && c.doors === "hinged" && <Box w={c.width} h={20} d={6} x={c.width / 2} y={y0 + L.carcassH - 10} z={c.depth + T} m={dark} />}
+      {dims && (
+        <>
+          <Html position={[(c.width / 2) * S, (c.height + 80) * S, c.depth * S]} center className="pointer-events-none whitespace-nowrap rounded bg-ink/80 px-2 py-0.5 text-[11px] text-paper">
+            {c.width} mm
+          </Html>
+          <Html position={[(c.width + 90) * S, (c.height / 2) * S, c.depth * S]} center className="pointer-events-none whitespace-nowrap rounded bg-ink/80 px-2 py-0.5 text-[11px] text-paper">
+            {c.height} mm
+          </Html>
+          <Html position={[(c.width + 40) * S, 20 * S, (c.depth / 2) * S]} center className="pointer-events-none whitespace-nowrap rounded bg-ink/80 px-2 py-0.5 text-[11px] text-paper">
+            {c.depth} mm
+          </Html>
+        </>
+      )}
+    </group>
+  );
+}
+
+const RM = "(prefers-reduced-motion: reduce)";
+function useReducedMotion() {
+  return useSyncExternalStore(
+    (cb) => {
+      const m = window.matchMedia(RM);
+      m.addEventListener("change", cb);
+      return () => m.removeEventListener("change", cb);
+    },
+    () => window.matchMedia(RM).matches,
+    () => true,
+  );
+}
+
+export function Viewer({ config, doorsOpen = false, autoRotate = false, dims = true, interactive = true, ground = "#efe9e0", margin = 1.25 }: { config: Config; doorsOpen?: boolean; autoRotate?: boolean; dims?: boolean; interactive?: boolean; ground?: string; margin?: number }) {
+  const reduced = useReducedMotion();
+  const span = Math.max(config.width, config.height) * S;
+  return (
+    <Canvas shadows dpr={[1, 2]} camera={{ position: [span * 0.55, span * 0.55, span * 1.45], fov: 38 }} gl={{ preserveDrawingBuffer: true }}>
+      <color attach="background" args={[ground]} />
+      <hemisphereLight args={["#ffffff", "#c9b9a3", 0.9]} />
+      <directionalLight position={[3, 5, 4]} intensity={1.6} castShadow shadow-mapSize={[2048, 2048]} shadow-camera-left={-4} shadow-camera-right={4} shadow-camera-top={4} shadow-camera-bottom={-1} />
+      <directionalLight position={[-4, 2, 3]} intensity={0.5} />
+      <Bounds key={`${config.type}-${config.sections.length}`} fit clip observe margin={margin} maxDuration={0.6}>
+        <Furniture c={config} doorsOpen={doorsOpen} dims={dims} />
+      </Bounds>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <planeGeometry args={[30, 30]} />
+        <shadowMaterial opacity={0.12} />
+      </mesh>
+      <ContactShadows position={[0, 0.001, 0]} opacity={0.45} scale={10} blur={2.4} far={3} />
+      <OrbitControls makeDefault enabled={interactive} autoRotate={autoRotate && !reduced} autoRotateSpeed={0.6} target={[0, (config.height / 2) * S, 0]} minDistance={0.8} maxDistance={10} maxPolarAngle={Math.PI / 2 - 0.02} enablePan={interactive} />
+    </Canvas>
+  );
+}
