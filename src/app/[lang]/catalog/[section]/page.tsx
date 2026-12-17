@@ -66,7 +66,7 @@ async function Body({ params, searchParams }: { params: Promise<{ lang: string; 
         {title}
         <sup className="tnum mt-3 text-sm font-normal tracking-normal text-muted">{num.format(sec ? sec.count : items.length)}</sup>
       </h1>
-      <nav aria-label={t.category} className="no-scrollbar -mx-5 mt-6 flex gap-2 overflow-x-auto px-5 sm:mx-0 sm:flex-wrap sm:px-0">
+      <nav aria-label={t.category} className="no-scrollbar -mx-5 mt-5 flex gap-2 overflow-x-auto px-5 sm:-mx-8 sm:px-8 lg:hidden">
         <Link href={`/${lang}/catalog/all`} className="chip" aria-current={section === "all" ? "true" : undefined}>{t.all} <span className="n">{num.format(items.length)}</span></Link>
         {sections.map((s) => (
           <Link key={s.id} href={`/${lang}/catalog/${s.id}`} className="chip" aria-current={s.id === sec?.id ? "true" : undefined}>
