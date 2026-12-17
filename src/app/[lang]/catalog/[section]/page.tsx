@@ -6,6 +6,7 @@ import { FilterPanel, type FilterData } from "@/components/catalog/FilterPanel";
 import { ItemCard } from "@/components/catalog/ItemCard";
 import { PendingArea, PendingLink, PendingProvider } from "@/components/catalog/Pending";
 import { CardSkeleton, ListingSkeleton } from "@/components/catalog/Skeletons";
+import { ScrollToCurrent } from "@/components/catalog/ScrollToCurrent";
 import { SortSelect } from "@/components/catalog/SortSelect";
 import { LOCALES, getDict, isLocale, type Locale } from "@/i18n/dict";
 import { SORTS, getItems, parseQuery, runQuery, sectionsOf, type Query } from "@/lib/catalog/source";
@@ -92,14 +93,14 @@ async function Body({ params, searchParams }: { params: Promise<{ lang: string; 
         {title}
         <sup className="tnum mt-3 text-sm font-normal tracking-normal text-muted">{num.format(sec ? sec.count : items.length)}</sup>
       </h1>
-      <nav aria-label={t.category} className="no-scrollbar -mx-5 mt-5 flex gap-2 overflow-x-auto px-5 sm:-mx-8 sm:px-8 lg:hidden">
+      <ScrollToCurrent label={t.category} className="cat-row no-scrollbar relative -mx-5 mt-5 flex gap-1.5 overflow-x-auto px-5 sm:-mx-8 sm:px-8 lg:mx-0 lg:px-0">
         <Link href={`/${lang}/catalog/all`} className="chip" aria-current={section === "all" ? "true" : undefined}>{t.all} <span className="n">{num.format(items.length)}</span></Link>
         {sections.map((s) => (
           <Link key={s.id} href={`/${lang}/catalog/${s.id}`} className="chip" aria-current={s.id === sec?.id ? "true" : undefined}>
             {s.name} <span className="n">{num.format(s.count)}</span>
           </Link>
         ))}
-      </nav>
+      </ScrollToCurrent>
 
       <div className="mt-6 grid grid-cols-1 gap-4 lg:mt-8 lg:grid-cols-12 lg:gap-10">
         <aside className="hidden h-fit overflow-hidden rounded-[var(--radius-md)] bg-white lg:sticky lg:top-24 lg:col-span-3 lg:block">

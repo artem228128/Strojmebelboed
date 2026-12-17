@@ -217,3 +217,9 @@ select.field { background-color: var(--white); color: var(--ink); }
 /* "added to cart" notice */
 @keyframes toast-in { from { opacity: 0; transform: translateY(16px) scale(.98); } to { opacity: 1; transform: none; } }
 .toast-in { animation: toast-in .32s cubic-bezier(.2,.8,.2,1) both; }
+
+/* Catalogue section picker: one compact row that scrolls sideways */
+.cat-row .chip { min-height: 36px; padding-inline: 14px; font-size: 14px; white-space: nowrap; flex-shrink: 0; }
+@media (min-width: 1024px) {
+  .cat-row { mask-image: linear-gradient(90deg, #000 calc(100% - 48px), transparent); padding-right: 48px; }
+}
