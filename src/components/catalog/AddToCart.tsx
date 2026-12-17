@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { useCart } from "@/lib/catalog/cart";
+import { useCart, useCartUI } from "@/lib/catalog/cart";
 import type { CartItem } from "@/lib/catalog/types";
 
 export function AddToCart({ item, label, added, compact = false, qty = 1 }: { item: CartItem; label: string; added: string; compact?: boolean; qty?: number }) {
@@ -11,6 +11,7 @@ export function AddToCart({ item, label, added, compact = false, qty = 1 }: { it
       type="button"
       onClick={() => {
         add(item, qty);
+        useCartUI.getState().notify(item, qty);
         setDone(true);
         setTimeout(() => setDone(false), 1600);
       }}

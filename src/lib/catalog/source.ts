@@ -45,6 +45,18 @@ interface Raw {
 
 const slug = (url: string) => url.replace(/\/+$/, "").split("/").pop() ?? url;
 
+// Category names come from the supplier's pages: decode HTML entities, and turn a leftover
+// slug ("lakovani_paneli_dsp_egger") into readable words.
+const ENT: Record<string, string> = { amp: "&", quot: '"', apos: "'", lt: "<", gt: ">", nbsp: " " };
+function catName(name: string) {
+  const n = name.replace(/&(#\d+|#x[\da-f]+|\w+);/gi, (m, e: string) =>
+    e[0] === "#" ? String.fromCodePoint(e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : Number(e.slice(1))) : (ENT[e.toLowerCase()] ?? m),
+  );
+  if (!/^[a-z0-9_-]+$/.test(n)) return n;
+  const words = n.replace(/[_-]+/g, " ").trim();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 let cache: { mtime: number; loadedAt: number; items: Item[] } | null = null;
 const RELOAD_MS = 60_000; // the file grows while an import runs: re-read at most once a minute
 
@@ -74,8 +86,8 @@ async function loadImported(): Promise<Item[] | null> {
       unit: r.unit ?? "шт",
       inStock: r.availability === "InStock",
       images: r.images ?? [],
-      section: { id: slug(sec.url), name: sec.name },
-      sub: sub ? { id: slug(sub.url), name: sub.name } : null,
+      section: { id: slug(sec.url), name: catName(sec.name) },
+      sub: sub ? { id: slug(sub.url), name: catName(sub.name) } : null,
       specs: Object.entries(r.specs ?? {}),
       url: r.url,
       popularity: items.length,

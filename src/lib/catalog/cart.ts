@@ -44,3 +44,22 @@ export function useCartHydrated() {
     () => false,
   );
 }
+
+// ---- cart drawer and "added to cart" notice (not persisted)
+interface CartUIState {
+  open: boolean;
+  toast: { item: CartItem; qty: number; key: number } | null;
+  openCart: () => void;
+  closeCart: () => void;
+  notify: (item: CartItem, qty: number) => void;
+  dismiss: () => void;
+}
+
+export const useCartUI = create<CartUIState>()((set) => ({
+  open: false,
+  toast: null,
+  openCart: () => set({ open: true, toast: null }),
+  closeCart: () => set({ open: false }),
+  notify: (item, qty) => set({ toast: { item, qty, key: Date.now() } }),
+  dismiss: () => set({ toast: null }),
+}));

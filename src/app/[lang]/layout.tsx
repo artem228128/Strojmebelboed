@@ -4,7 +4,8 @@ import { notFound } from "next/navigation";
 import "../globals.css";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
-import { LOCALES, getDict, isLocale } from "@/i18n/dict";
+import { CartUI } from "@/components/catalog/CartUI";
+import { LOCALES, getDict, isLocale, type Locale } from "@/i18n/dict";
 
 const inter = Inter({ subsets: ["latin", "cyrillic"], variable: "--font-inter" });
 
@@ -35,6 +36,7 @@ export default async function LangLayout({ children, params }: { children: React
         <Header lang={lang} t={{ ...t.nav, catalog: t.catalog.nav }} h={t.header} cartLabel={t.catalog.cart} auth={{ signIn: t.auth.signIn, account: t.auth.account }} />
         <main id="main" className="flex-1">{children}</main>
         <Footer lang={lang} t={t} />
+        <CartUI lang={lang as Locale} t={t.catalog} />
       </body>
     </html>
   );

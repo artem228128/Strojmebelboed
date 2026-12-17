@@ -213,3 +213,7 @@ select.field { background-color: var(--white); color: var(--ink); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* "added to cart" notice */
+@keyframes toast-in { from { opacity: 0; transform: translateY(16px) scale(.98); } to { opacity: 1; transform: none; } }
+.toast-in { animation: toast-in .32s cubic-bezier(.2,.8,.2,1) both; }
