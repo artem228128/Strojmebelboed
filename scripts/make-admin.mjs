@@ -16,12 +16,15 @@ if (!email || !ROLES.includes(role)) {
   console.error("usage: node scripts/make-admin.mjs <email> [client|designer|technologist|admin]");
   process.exit(1);
 }
-const db = process.env.TURSO_DATABASE_URL
-  ? createClient({ url: process.env.TURSO_DATABASE_URL, authToken: process.env.TURSO_AUTH_TOKEN })
+// Names may carry a prefix from the Vercel integration (BEBRA_TURSO_DATABASE_URL).
+const env = (suffix) => process.env[suffix] ?? Object.entries(process.env).find(([k, v]) => k.endsWith(`_${suffix}`) && v)?.[1];
+const URL_ = env("TURSO_DATABASE_URL");
+const db = URL_
+  ? createClient({ url: URL_, authToken: env("TURSO_AUTH_TOKEN") })
   : createClient({ url: `file:${process.env.DATABASE_FILE ?? path.join(process.cwd(), "data", "app.db")}` });
 const res = await db.execute({ sql: "UPDATE users SET role = ? WHERE email = ? COLLATE NOCASE", args: [role, email.trim()] });
 if (!res.rowsAffected) {
   console.error(`No account with ${email}. Register on the site first, then run this again.`);
   process.exit(1);
 }
-console.log(`${email} is now ${role}${process.env.TURSO_DATABASE_URL ? " (hosted database)" : ""}.`);
+console.log(`${email} is now ${role}${URL_ ? " (hosted database)" : ""}.`);

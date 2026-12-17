@@ -8,7 +8,10 @@ import { createClient, type Client, type InArgs, type InStatement } from "@libsq
 
 // Without Turso on Vercel only /tmp is writable, and it is wiped when an instance stops:
 // accounts there are TEMPORARY. Connect Turso for anything real.
-const REMOTE = process.env.TURSO_DATABASE_URL;
+// The Vercel integration may prefix the names with the connection name (BEBRA_TURSO_DATABASE_URL).
+const envEnding = (suffix: string) => process.env[suffix] ?? Object.entries(process.env).find(([k, v]) => k.endsWith(`_${suffix}`) && v)?.[1];
+const REMOTE = envEnding("TURSO_DATABASE_URL");
+const REMOTE_TOKEN = envEnding("TURSO_AUTH_TOKEN");
 const FILE = process.env.DATABASE_FILE ?? (process.env.VERCEL ? "/tmp/app.db" : path.join(process.cwd(), "data", "app.db"));
 
 // Each entry runs once, in order; PRAGMA user_version records how many have run.
@@ -83,7 +86,7 @@ const MIGRATIONS: string[] = [
 ];
 
 function open() {
-  if (REMOTE) return createClient({ url: REMOTE, authToken: process.env.TURSO_AUTH_TOKEN, intMode: "number" });
+  if (REMOTE) return createClient({ url: REMOTE, authToken: REMOTE_TOKEN, intMode: "number" });
   mkdirSync(path.dirname(FILE), { recursive: true });
   return createClient({ url: `file:${FILE}`, intMode: "number" });
 }
