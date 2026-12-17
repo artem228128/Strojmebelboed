@@ -3,6 +3,8 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
+  // The packed catalogue is read with fs at request time: make sure it ships with the server code.
+  outputFileTracingIncludes: { "/**": ["./catalog/products.jsonl.gz"] },
   partialPrefetching: true,
   turbopack: {
     rules: {

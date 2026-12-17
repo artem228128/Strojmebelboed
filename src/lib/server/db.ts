@@ -5,7 +5,9 @@ import { randomUUID } from "node:crypto";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
-const FILE = process.env.DATABASE_FILE ?? path.join(process.cwd(), "data", "app.db");
+// On Vercel the project folder is read-only and only /tmp is writable, and /tmp is wiped when an
+// instance stops: accounts and requests there are TEMPORARY until a hosted database is connected.
+const FILE = process.env.DATABASE_FILE ?? (process.env.VERCEL ? "/tmp/app.db" : path.join(process.cwd(), "data", "app.db"));
 
 // Each entry runs once, in order; PRAGMA user_version records how many have run.
 const MIGRATIONS: string[] = [

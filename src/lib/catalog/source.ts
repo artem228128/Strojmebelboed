@@ -1,12 +1,28 @@
 import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
+import { gunzipSync } from "node:zlib";
 import { connection } from "next/server";
 import type { Dict, Locale } from "@/i18n/dict";
 import { PRODUCTS, SECTIONS } from "./data";
 import type { Item } from "./types";
 
-// Supplier catalogue imported by scripts/import-viyar.mjs.
+// Supplier catalogue imported by scripts/import-viyar.mjs. The live import file (data/, not in git)
+// wins locally; hosted builds use the packed copy in git (scripts/pack-catalog.mjs).
 const FILE = path.join(process.cwd(), "data/viyar/products.jsonl");
+const PACKED = path.join(process.cwd(), "catalog/products.jsonl.gz");
+
+async function readSource(): Promise<{ mtime: number; read: () => Promise<string> } | null> {
+  for (const [file, gz] of [[FILE, false], [PACKED, true]] as const) {
+    try {
+      const st = await stat(file);
+      if (!st.size) continue;
+      return { mtime: st.mtimeMs, read: async () => (gz ? gunzipSync(await readFile(file)).toString("utf8") : readFile(file, "utf8")) };
+    } catch {
+      // try the next source
+    }
+  }
+  return null;
+}
 
 // Price policy: supplier prices are UAH incl. Ukrainian VAT 20 %. Converted to EUR excl. VAT,
 // multiplied by the Strojmebelboed markup and shown incl. Dutch VAT 21 %. Set in .env.local.
@@ -33,18 +49,13 @@ let cache: { mtime: number; loadedAt: number; items: Item[] } | null = null;
 const RELOAD_MS = 60_000; // the file grows while an import runs: re-read at most once a minute
 
 async function loadImported(): Promise<Item[] | null> {
-  let mtime: number;
-  try {
-    const st = await stat(FILE);
-    if (!st.size) return null;
-    mtime = st.mtimeMs;
-  } catch {
-    return null;
-  }
+  const src = await readSource();
+  if (!src) return null;
+  const mtime = src.mtime;
   if (cache && (cache.mtime === mtime || Date.now() - cache.loadedAt < RELOAD_MS)) return cache.items;
   const items: Item[] = [];
   const seen = new Set<string>();
-  for (const line of (await readFile(FILE, "utf8")).split("\n")) {
+  for (const line of (await src.read()).split("\n")) {
     if (!line) continue;
     let r: Raw;
     try {
