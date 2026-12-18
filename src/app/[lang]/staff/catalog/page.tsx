@@ -7,6 +7,7 @@ import { applyEdit, loadEdits, newItem, sectionNames } from "@/lib/catalog/edits
 import { getBaseItems, sectionsOf } from "@/lib/catalog/source";
 import type { Item } from "@/lib/catalog/types";
 import { currentUser } from "@/lib/server/auth";
+import { toggleHidden } from "@/lib/server/catalog-actions";
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
   return { title: getDict((await params).lang).adm.catalog, robots: { index: false } };
@@ -80,7 +81,7 @@ async function List({ lang, t, searchParams }: { lang: Locale; t: Dict; searchPa
           {sp.s && <input type="hidden" name="s" value={sp.s} />}
           {sp.f && <input type="hidden" name="f" value={sp.f} />}
           <input name="q" defaultValue={sp.q} placeholder={a.search} aria-label={a.search} className="field min-w-0 basis-full sm:basis-auto sm:flex-1" type="search" />
-          <select name="s" defaultValue={sp.s ?? ""} aria-label={a.section} className="field min-w-0 flex-1 sm:max-w-[220px]">
+          <select name="s" defaultValue={sp.s ?? ""} aria-label={a.section} className="field min-w-0 flex-1 sm:w-[220px] sm:flex-none">
             <option value="">{a.allSections}</option>
             {sectionsOf(base).map((s) => (
               <option key={s.id} value={s.id}>{s.name}</option>
@@ -107,6 +108,7 @@ async function List({ lang, t, searchParams }: { lang: Locale; t: Dict; searchPa
               <th className="px-4 py-3 font-medium">{a.section}</th>
               <th className="px-4 py-3 text-right font-medium">{a.price}</th>
               <th className="px-4 py-3 font-medium" />
+              <th className="w-28 px-4 py-3" />
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
@@ -126,7 +128,24 @@ async function List({ lang, t, searchParams }: { lang: Locale; t: Dict; searchPa
                 </td>
                 <td className="px-4 py-2 text-muted">{it.sub?.name ?? it.section.name}</td>
                 <td className="tnum whitespace-nowrap px-4 py-2 text-right">{eur(lang, it.price)}</td>
-                <td className="px-4 py-2 text-right">{status && <span className="rounded-full bg-cream px-2.5 py-1 text-xs">{a[status]}</span>}</td>
+                <td className="px-4 py-2 text-right">{status && <span className="whitespace-nowrap rounded-full bg-cream px-2.5 py-1 text-xs">{a[status]}</span>}</td>
+                <td className="px-4 py-2">
+                  <div className="flex justify-end gap-1.5">
+                    <Link href={`/${lang}/staff/catalog/${encodeURIComponent(it.sku)}`} className="icon-btn" title={a.edit} aria-label={`${a.edit}: ${it.name}`}>
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
+                    </Link>
+                    <form action={toggleHidden}>
+                      <input type="hidden" name="sku" value={it.sku} />
+                      <button className="icon-btn" title={status === "hidden" ? a.showNow : a.hideNow} aria-label={`${status === "hidden" ? a.showNow : a.hideNow}: ${it.name}`} aria-pressed={status === "hidden"}>
+                        {status === "hidden" ? (
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M3 3l18 18" /><path d="M10.6 5.1A9.7 9.7 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3.2 3.9M6.6 6.6A17 17 0 0 0 2 12s4 7 10 7a9.6 9.6 0 0 0 5.4-1.6" /><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" /></svg>
+                        ) : (
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></svg>
+                        )}
+                      </button>
+                    </form>
+                  </div>
+                </td>
               </tr>
             ))}
           </tbody>

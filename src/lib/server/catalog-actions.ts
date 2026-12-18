@@ -105,3 +105,15 @@ export async function removeEdit(f: FormData) {
   updateTag("catalog");
   redirect(row?.isNew ? `/${l}/staff/catalog` : `/${l}/staff/catalog/${encodeURIComponent(sku)}`);
 }
+
+/** Hides or shows a product straight from the list. Showing a product with no other change drops its row. */
+export async function toggleHidden(f: FormData) {
+  const user = await admin();
+  const sku = str(f, "sku");
+  if (!sku) return;
+  const row = (await loadEdits()).get(sku);
+  const hide = !row?.hidden;
+  if (!hide && row && !row.isNew && !Object.keys(row.data).length) await deleteEdit(sku);
+  else await saveEdit(sku, row?.data ?? {}, { isNew: row?.isNew ?? false, hidden: hide, by: user.id });
+  updateTag("catalog");
+}
