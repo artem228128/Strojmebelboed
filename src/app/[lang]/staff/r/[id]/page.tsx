@@ -31,7 +31,7 @@ export default async function Page({ params }: { params: Promise<{ lang: string;
 }
 
 type Payload = {
-  room?: string; budget?: string; files?: string[];
+  room?: string; budget?: string; files?: (string | { key: string; name: string; size: number })[];
   order?: { sku: string; name?: string; qty: number; price: number }[];
   project?: { config?: { type?: string; width?: number; height?: number; depth?: number }; quote?: { total?: number } };
 };
@@ -116,7 +116,25 @@ async function Detail({ lang, t, id }: { lang: Locale; t: Dict; id: string }) {
           {p.files?.length ? (
             <div className="rounded-[var(--radius-lg)] bg-white p-6">
               <h2 className="text-xs uppercase tracking-wide text-muted">{t.staff.files}</h2>
-              <ul className="mt-2 list-disc pl-5 text-sm">{p.files.map((f) => <li key={f}>{f}</li>)}</ul>
+              <ul className="mt-3 divide-y divide-line text-sm">
+                {p.files.map((f) =>
+                  typeof f === "string" ? (
+                    // Requests from before uploads existed carry only the file name.
+                    <li key={f} className="py-2 text-muted">{f}</li>
+                  ) : (
+                    <li key={f.key} className="flex items-center gap-3 py-2">
+                      {/\.(jpe?g|png|webp)$/i.test(f.key) ? (
+                        // eslint-disable-next-line @next/next/no-img-element -- private file behind a staff-only route
+                        <img src={`/api/files/${f.key}`} alt="" className="size-14 shrink-0 rounded-[var(--radius-sm)] object-cover" loading="lazy" />
+                      ) : (
+                        <span className="grid size-14 shrink-0 place-items-center rounded-[var(--radius-sm)] bg-cream text-xs font-medium uppercase">{f.key.split(".").pop()}</span>
+                      )}
+                      <a href={`/api/files/${f.key}`} target="_blank" rel="noopener" className="min-w-0 flex-1 truncate underline-offset-4 hover:underline">{f.name}</a>
+                      <span className="tnum shrink-0 text-muted">{f.size < 1048576 ? `${Math.max(1, Math.round(f.size / 1024))} KB` : `${(f.size / 1048576).toFixed(1)} MB`}</span>
+                    </li>
+                  ),
+                )}
+              </ul>
             </div>
           ) : null}
         </div>

@@ -5,6 +5,7 @@ import { getMaterials } from "@/lib/configurator/materials.server";
 import { currentUser } from "@/lib/server/auth";
 import { createRequest, saveProject } from "@/lib/server/repo";
 import { isLocale } from "@/i18n/dict";
+import { MAX_BYTES, isKey } from "@/lib/server/uploads";
 import { queueMail, siteUrl, staffRecipients } from "@/lib/server/mail";
 import { receivedMail, staffMail } from "@/lib/server/mail-templates";
 
@@ -29,7 +30,7 @@ const Lead = z.object({
   room: z.string().max(100).optional().nullable(),
   budget: z.string().max(50).optional().nullable(),
   city: z.string().max(100).optional().nullable(),
-  files: z.array(z.string().max(300)).max(20).optional(),
+  files: z.array(z.object({ key: z.string().max(200).refine(isKey), name: z.string().max(200), size: z.number().int().min(0).max(MAX_BYTES) })).max(10).optional(),
   project: z.unknown().optional(),
   projectId: z.string().max(64).optional().nullable(),
   order: z.array(z.object({ sku: z.string().max(20), name: z.string().max(300).optional(), qty: z.number().int().min(1).max(9999), price: z.number().min(0) })).max(200).optional(),
