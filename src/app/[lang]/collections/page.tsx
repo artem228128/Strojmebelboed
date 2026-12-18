@@ -1,33 +1,27 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { PresetPreview } from "@/components/PresetPreview";
-import { getDict } from "@/i18n/dict";
+import { CollectionGrid } from "@/components/collections/CollectionGrid";
+import { getDict, isLocale, type Locale } from "@/i18n/dict";
+import { ROOMS } from "@/lib/collections";
+import { collectionCards } from "@/lib/collections.server";
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
-  return { title: getDict((await params).lang).collections.title };
+  const t = getDict((await params).lang).collections;
+  return { title: t.title, description: t.lead };
 }
 
 export default async function Page({ params }: { params: Promise<{ lang: string }> }) {
-  const { lang } = await params;
+  const { lang: raw } = await params;
+  const lang = (isLocale(raw) ? raw : "nl") as Locale;
   const t = getDict(lang).collections;
+  const cards = await collectionCards(lang);
+  const eur = new Intl.NumberFormat(lang, { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
+  const price = Object.fromEntries(cards.map((c) => [c.id, eur.format(Math.round(c.price / 10) * 10)]));
+  const rooms = ROOMS.filter((r) => cards.some((c) => c.room === r));
   return (
-    <div className="wrap py-14 lg:py-20">
-      <h1 className="display text-[clamp(40px,3.4vw+14px,68px)] enter">{t.title}</h1>
-      <p className="lead enter enter-2 mt-5 max-w-2xl">{t.lead}</p>
-      <div className="mt-12 grid gap-6 md:grid-cols-3">
-        {t.items.map((it) => (
-          <div key={it.id} className="card card-link flex flex-col overflow-hidden">
-            <div className="h-80 border-b border-line">
-              <PresetPreview preset={it.id} ground="#f8f5ef" margin={1.12} />
-            </div>
-            <div className="flex flex-1 flex-col p-7">
-              <h2 className="display text-3xl">{it.name}</h2>
-              <p className="mt-3 flex-1 text-muted">{it.text}</p>
-              <Link href={`/${lang}/configurator?preset=${it.id}`} className="btn-primary mt-6 self-start">{t.open} <span className="arrow" aria-hidden>→</span></Link>
-            </div>
-          </div>
-        ))}
-      </div>
+    <div className="wrap py-10 sm:py-14 lg:py-20">
+      <h1 className="display enter text-[clamp(36px,3.4vw+14px,68px)]">{t.title}</h1>
+      <p className="lead enter enter-2 mt-4 max-w-2xl sm:mt-5">{t.lead}</p>
+      <CollectionGrid lang={lang} cards={cards} rooms={rooms} price={price} t={{ all: t.all, rooms: t.rooms, from: t.from, view: t.view, count: t.count }} />
     </div>
   );
 }

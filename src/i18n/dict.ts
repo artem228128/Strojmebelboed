@@ -106,11 +106,12 @@ const en = {
   collections: {
     title: "Designer collections", lead: "Signature designs by our studio. Each one is adapted to your room — sizes, interior and decors.",
     open: "Adapt in configurator",
-    items: [
-      { id: "wardrobe", name: "Amstel", text: "Floor-to-ceiling wardrobe in light oak with handle-less fronts and LED." },
-      { id: "sideboard", name: "Lincoln", text: "Low walnut sideboard with central drawers — for living and dining." },
-      { id: "bookcase", name: "Gladstone", text: "Open bookcase with integrated lighting, a wall of books and objects." },
-    ],
+    all: "All rooms", rooms: { bedroom: "Bedroom", living: "Living room", hallway: "Hallway", study: "Study", kids: "Children's room" },
+    count: "{n} designs", from: "from", view: "View design", back: "All collections", more: "More designs",
+    size: "Size (W × H × D)", body: "Body", fronts: "Fronts", handles: "Handles", lighting: "Lighting", led: "LED in every section", noLed: "Without lighting",
+    handleNames: { bar: "Bar handles", knob: "Round knobs", gola: "Gola profile", push: "Push-to-open" },
+    price: "Price at this size", priceNote: "Incl. VAT, materials, hardware, production, delivery and assembly in the Netherlands. Every size and decor can be changed in the configurator.",
+    decor: "See this decor in the catalogue",
   },
   studio: {
     title: "Personal design studio",
@@ -228,11 +229,12 @@ const nl: Dict = {
   collections: {
     title: "Designcollecties", lead: "Ontwerpen van onze studio. Elk ontwerp passen wij aan op uw kamer — maten, indeling en decors.",
     open: "Aanpassen in configurator",
-    items: [
-      { id: "wardrobe", name: "Amstel", text: "Kast van vloer tot plafond in licht eiken, greeploze fronten en LED." },
-      { id: "sideboard", name: "Lincoln", text: "Laag notenhouten dressoir met lades in het midden — voor woon- en eetkamer." },
-      { id: "bookcase", name: "Gladstone", text: "Open boekenkast met geïntegreerde verlichting — een wand voor boeken en objecten." },
-    ],
+    all: "Alle kamers", rooms: { bedroom: "Slaapkamer", living: "Woonkamer", hallway: "Hal", study: "Werkkamer", kids: "Kinderkamer" },
+    count: "{n} ontwerpen", from: "vanaf", view: "Bekijk ontwerp", back: "Alle collecties", more: "Meer ontwerpen",
+    size: "Maat (B × H × D)", body: "Kast", fronts: "Fronten", handles: "Grepen", lighting: "Verlichting", led: "Led in elk vak", noLed: "Zonder verlichting",
+    handleNames: { bar: "Staafgrepen", knob: "Ronde knoppen", gola: "Gola-profiel", push: "Push-to-open" },
+    price: "Prijs in deze maat", priceNote: "Incl. btw, materialen, beslag, productie, levering en montage in Nederland. Elke maat en elk decor is aan te passen in de configurator.",
+    decor: "Bekijk dit decor in de catalogus",
   },
   studio: {
     title: "Persoonlijke ontwerpstudio",
@@ -348,11 +350,12 @@ const es: Dict = {
   collections: {
     title: "Colecciones de diseño", lead: "Diseños de nuestro estudio. Cada uno se adapta a su habitación — medidas, interior y acabados.",
     open: "Adaptar en el configurador",
-    items: [
-      { id: "wardrobe", name: "Amstel", text: "Armario de suelo a techo en roble claro con frentes sin tiradores y LED." },
-      { id: "sideboard", name: "Lincoln", text: "Aparador bajo de nogal con cajones centrales — para salón y comedor." },
-      { id: "bookcase", name: "Gladstone", text: "Librería abierta con iluminación integrada — una pared para libros y objetos." },
-    ],
+    all: "Todas las estancias", rooms: { bedroom: "Dormitorio", living: "Salón", hallway: "Recibidor", study: "Despacho", kids: "Cuarto infantil" },
+    count: "{n} diseños", from: "desde", view: "Ver diseño", back: "Todas las colecciones", more: "Más diseños",
+    size: "Medidas (An × Al × Pr)", body: "Cuerpo", fronts: "Frentes", handles: "Tiradores", lighting: "Iluminación", led: "LED en cada módulo", noLed: "Sin iluminación",
+    handleNames: { bar: "Tiradores de barra", knob: "Pomos redondos", gola: "Perfil gola", push: "Push-to-open" },
+    price: "Precio en esta medida", priceNote: "IVA incluido, materiales, herrajes, fabricación, entrega y montaje en los Países Bajos. Cada medida y acabado se puede cambiar en el configurador.",
+    decor: "Ver este acabado en el catálogo",
   },
   studio: {
     title: "Estudio de diseño personal",
@@ -468,11 +471,12 @@ const ru: Dict = {
   collections: {
     title: "Дизайнерские коллекции", lead: "Авторские проекты нашей студии. Каждый адаптируем под ваше помещение — размеры, наполнение и декоры.",
     open: "Адаптировать в конструкторе",
-    items: [
-      { id: "wardrobe", name: "Amstel", text: "Шкаф от пола до потолка в светлом дубе, фасады без ручек, LED-подсветка." },
-      { id: "sideboard", name: "Lincoln", text: "Низкий комод в орехе с центральными ящиками — для гостиной и столовой." },
-      { id: "bookcase", name: "Gladstone", text: "Открытый стеллаж со встроенной подсветкой — стена для книг и предметов." },
-    ],
+    all: "Все комнаты", rooms: { bedroom: "Спальня", living: "Гостиная", hallway: "Прихожая", study: "Кабинет", kids: "Детская" },
+    count: "{n} проектов", from: "от", view: "Смотреть проект", back: "Все коллекции", more: "Другие проекты",
+    size: "Размер (Ш × В × Г)", body: "Корпус", fronts: "Фасады", handles: "Ручки", lighting: "Подсветка", led: "LED в каждой секции", noLed: "Без подсветки",
+    handleNames: { bar: "Ручки-рейлинги", knob: "Круглые ручки-кнопки", gola: "Профиль Gola", push: "Push-to-open" },
+    price: "Цена в этом размере", priceNote: "С НДС, материалами, фурнитурой, производством, доставкой и сборкой в Нидерландах. Любой размер и декор можно изменить в конструкторе.",
+    decor: "Этот декор в каталоге",
   },
   studio: {
     title: "Персональная дизайн-студия",

@@ -217,7 +217,7 @@ function useReducedMotion() {
   );
 }
 
-export function Viewer({ config, looks, doorsOpen = false, autoRotate = false, dims = true, interactive = true, ground = "#efe9e0", margin = 1.25 }: { config: Config; looks?: { body: Look; front: Look }; doorsOpen?: boolean; autoRotate?: boolean; dims?: boolean; interactive?: boolean; ground?: string; margin?: number }) {
+export function Viewer({ config, looks, doorsOpen = false, autoRotate = false, dims = true, interactive = true, ground = "#efe9e0", margin = 1.25, zoom = true }: { config: Config; looks?: { body: Look; front: Look }; doorsOpen?: boolean; autoRotate?: boolean; dims?: boolean; interactive?: boolean; ground?: string; margin?: number; zoom?: boolean }) {
   const reduced = useReducedMotion();
   const span = Math.max(config.width, config.height) * S;
   return (
@@ -234,7 +234,7 @@ export function Viewer({ config, looks, doorsOpen = false, autoRotate = false, d
         <shadowMaterial opacity={0.12} />
       </mesh>
       <ContactShadows position={[0, 0.001, 0]} opacity={0.45} scale={10} blur={2.4} far={3} />
-      <OrbitControls makeDefault enabled={interactive} autoRotate={autoRotate && !reduced} autoRotateSpeed={0.6} target={[0, (config.height / 2) * S, 0]} minDistance={0.8} maxDistance={10} maxPolarAngle={Math.PI / 2 - 0.02} enablePan={interactive} />
+      <OrbitControls makeDefault enabled={interactive} autoRotate={autoRotate && !reduced} autoRotateSpeed={0.6} target={[0, (config.height / 2) * S, 0]} minDistance={0.8} maxDistance={10} maxPolarAngle={Math.PI / 2 - 0.02} enablePan={interactive} enableZoom={interactive && zoom} />
     </Canvas>
   );
 }

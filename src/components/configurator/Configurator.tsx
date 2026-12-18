@@ -32,7 +32,7 @@ const UNIT: Record<string, Record<Locale, string>> = {
   "уп.": { en: "pack", nl: "pak", es: "paquete", ru: "уп." },
 };
 
-export function Configurator({ lang, t, preset, decor, project, materials: M }: { lang: Locale; t: Dict; preset?: string; decor?: string; project?: string; materials: MaterialSet }) {
+export function Configurator({ lang, t, preset, initial, decor, project, materials: M }: { lang: Locale; t: Dict; preset?: string; initial?: Config; decor?: string; project?: string; materials: MaterialSet }) {
   const s = useConfigurator();
   const c = s.config;
   const mounted = useHydrated();
@@ -45,10 +45,11 @@ export function Configurator({ lang, t, preset, decor, project, materials: M }: 
   useEffect(() => {
     const st = useConfigurator.getState();
     st.loadMaterials(M);
-    if (preset && PRESETS[preset]) st.replace(PRESETS[preset]);
+    if (initial) st.replace(initial);
+    else if (preset && PRESETS[preset]) st.replace(PRESETS[preset]);
     const b = decor ? M.boards.find((x) => x.sku === decor) : null;
     if (b) st.set(b.usage.includes("front") ? { frontDecor: b.sku } : { bodyDecor: b.sku });
-  }, [preset, decor, M]);
+  }, [preset, initial, decor, M]);
 
   // ?project=<id> opens a project saved in the account.
   useEffect(() => {
