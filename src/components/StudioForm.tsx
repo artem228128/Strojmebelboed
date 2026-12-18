@@ -194,18 +194,18 @@ export function StudioForm({ t }: { t: Dict }) {
 
       <div className="mt-7 flex items-center justify-between gap-3">
         {step > 0 ? (
-          <button type="button" onClick={() => go(step - 1)} className="btn-ghost">← {s.back}</button>
+          <button type="button" onClick={() => go(step - 1)} className="btn-ghost shrink-0 max-sm:!px-4">← {s.back}</button>
         ) : (
           <span />
         )}
         {step === 0 ? (
-          room && <button key="first" type="button" onClick={() => go(1)} className="btn-primary">{s.next} →</button>
+          room && <button key="first" type="button" onClick={() => go(1)} className="btn-primary min-w-0 !whitespace-normal text-center">{s.next} →</button>
         ) : last ? (
           // Its own key: React must not turn the "Next" button into this one in the middle of a click,
           // or that click would send the form.
-          <button key="send" type="submit" data-send="1" disabled={state === "sending" || busy.length > 0} className="btn-primary btn-lg">{state === "sending" || busy.length > 0 ? "…" : s.submit}</button>
+          <button key="send" type="submit" data-send="1" disabled={state === "sending" || busy.length > 0} className="btn-primary btn-lg min-w-0 !whitespace-normal text-center max-sm:!px-5">{state === "sending" || busy.length > 0 ? "…" : s.submit}</button>
         ) : (
-          <button key="next" type="button" onClick={next} className="btn-primary">{step === 2 || step === 4 ? s.nextOrSkip : s.next} →</button>
+          <button key="next" type="button" onClick={next} className="btn-primary min-w-0 !whitespace-normal py-2 text-center leading-tight max-sm:!px-4">{step === 2 || step === 4 ? s.nextOrSkip : s.next} →</button>
         )}
       </div>
       {state === "error" && <p className="mt-3 text-sm text-[#9c3b2b]" role="alert">{t.ai.error}</p>}

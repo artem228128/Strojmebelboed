@@ -6,6 +6,7 @@ import type { Dict, Locale } from "@/i18n/dict";
 import { useCart, useCartHydrated, useCartUI } from "@/lib/catalog/cart";
 import type { CartItem } from "@/lib/catalog/types";
 import { ItemImage } from "./ItemImage";
+import { Arrow } from "@/components/Arrow";
 
 type T = Dict["catalog"];
 
@@ -120,7 +121,7 @@ function CartDrawer({ lang, t }: { lang: Locale; t: T }) {
               <p className="mt-1 text-xs text-muted">{t.delivery}</p>
               <Link href={`/${lang}/cart`} className="btn-primary btn-lg btn-arrow mt-4 w-full" onClick={close}>
                 {t.drawer.checkout}
-                <span className="ar" aria-hidden>→</span>
+                <span className="ar" aria-hidden><Arrow /></span>
               </Link>
               <button type="button" onClick={close} className="mt-2 w-full py-2 text-sm text-muted hover:text-ink">{t.drawer.continueShopping}</button>
             </footer>

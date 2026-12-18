@@ -9,6 +9,7 @@ import { getItems, sectionsOf } from "@/lib/catalog/source";
 import { PresetPreview } from "@/components/PresetPreview";
 import { DECORS, decorById } from "@/lib/configurator/catalog";
 import { DEFAULT_CONFIG, normalizeConfig, quote, validate } from "@/lib/configurator/engine";
+import { Arrow } from "@/components/Arrow";
 
 // The AI demo shows the configuration the assistant builds from the sample request
 // (the same text as the input placeholder), priced by the real engine.
@@ -60,7 +61,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
             <p className="enter enter-3 mt-4 max-w-md text-[16px] leading-relaxed text-white/65 sm:mt-6 sm:text-[17px]">{h.lead}</p>
             <div className="enter enter-4 mt-7 flex flex-col gap-2.5 sm:mt-9 sm:flex-row sm:flex-wrap sm:gap-3">
               <Link href={`/${lang}/configurator`} className="btn btn-light btn-lg btn-arrow">
-                {h.ctaPrimary} <span className="ar" aria-hidden>→</span>
+                {h.ctaPrimary} <span className="ar" aria-hidden><Arrow /></span>
               </Link>
               <Link href={`/${lang}/studio`} className="btn btn-lg border-white/25 text-white hover:border-white">{h.ctaSecondary}</Link>
             </div>
@@ -91,7 +92,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
                   <span className="block text-sm font-medium">{h.home2.cfgCard}</span>
                   <span className="block text-xs text-white/70">{h.facts[0]}</span>
                 </span>
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white text-ink" aria-hidden>↗</span>
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white text-ink" aria-hidden><Arrow diagonal /></span>
               </Link>
             </div>
           </div>
@@ -112,7 +113,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
                   <span className="block text-lg font-medium tracking-tight">{c.title}</span>
                   <span className="mt-0.5 block text-sm text-muted">{c.text}</span>
                 </span>
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-paper transition-transform duration-300 group-hover:rotate-45 group-hover:bg-ink group-hover:text-white" aria-hidden>↗</span>
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-paper transition-transform duration-300 group-hover:rotate-45 group-hover:bg-ink group-hover:text-white" aria-hidden><Arrow diagonal /></span>
               </Link>
             </li>
           ))}
@@ -170,7 +171,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
             <h2 className="display h2 mt-5">{h.aiTitle}</h2>
             <p className="mt-6 text-lg leading-relaxed text-on-walnut-muted">{h.aiText}</p>
             <Link href={`/${lang}/configurator`} className="btn btn-light btn-lg btn-arrow mt-9">
-              {h.ctaPrimary} <span className="ar" aria-hidden>→</span>
+              {h.ctaPrimary} <span className="ar" aria-hidden><Arrow /></span>
             </Link>
           </div>
           <div className="lg:col-span-6 lg:col-start-7">
@@ -225,7 +226,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
             <h2 className="display h2">{h.decorsTitle}</h2>
             <p className="lead mt-6">{h.decorsText}</p>
             <Link href={`/${lang}/configurator`} className="btn btn-ghost btn-arrow mt-8">
-              {h.decorsCta} <span className="ar" aria-hidden>→</span>
+              {h.decorsCta} <span className="ar" aria-hidden><Arrow /></span>
             </Link>
           </div>
           <ul className="grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-3 lg:col-span-7 lg:col-start-6">
@@ -283,7 +284,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
             <p className="text-lg text-on-walnut-muted">{h.finalText}</p>
             <div className="flex flex-wrap gap-3">
               <Link href={`/${lang}/configurator`} className="btn btn-light btn-lg btn-arrow">
-                {h.ctaPrimary} <span className="ar" aria-hidden>→</span>
+                {h.ctaPrimary} <span className="ar" aria-hidden><Arrow /></span>
               </Link>
               <Link href={`/${lang}/studio`} className="btn btn-lg border-white/25 text-white hover:border-white">
                 {h.ctaSecondary}
@@ -366,7 +367,7 @@ async function CatalogBlocks({ lang }: { lang: Locale }) {
               <p className="lead mt-4">{h.catalogText}</p>
             </div>
             <Link href={`/${lang}/catalog`} className="btn btn-ghost btn-arrow">
-              {h.seeAll} <span className="ar" aria-hidden>→</span>
+              {h.seeAll} <span className="ar" aria-hidden><Arrow /></span>
             </Link>
           </div>
           <ul className="mt-10 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
