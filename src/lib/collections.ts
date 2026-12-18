@@ -4,6 +4,7 @@ import type { Locale } from "@/i18n/dict";
 import { normalizeConfig } from "./configurator/engine";
 import type { MaterialSet } from "./configurator/materials";
 import type { Config, DoorType, FurnitureType, HandleType, Section } from "./configurator/types";
+import { MORE_COLLECTIONS } from "./collections-more";
 
 export type Room = "kitchen" | "bedroom" | "living" | "hallway" | "study" | "kids";
 export const ROOMS: Room[] = ["kitchen", "bedroom", "living", "hallway", "study", "kids"];
@@ -37,7 +38,7 @@ export interface Collection {
 
 const S = (fill: Section["fill"], shelves = 0, drawers = 0): Section => ({ fill, shelves, drawers });
 
-export const COLLECTIONS: Collection[] = [
+const STUDIO: Collection[] = [
   {
     id: "prinsen", name: "Prinsen", room: "kitchen", type: "kitchen",
     width: 2700, height: 860, depth: 560,
@@ -239,9 +240,13 @@ export const COLLECTIONS: Collection[] = [
 export const collectionById = (id: string) => COLLECTIONS.find((c) => c.id === id);
 
 /** The board for the first decor code the catalogue has, preferring one in stock with its edge band. */
+export const COLLECTIONS: Collection[] = [...STUDIO, ...MORE_COLLECTIONS];
+
 function boardSku(m: MaterialSet, codes: string[], usage: "body" | "front"): string | undefined {
-  for (const code of codes) {
-    const hits = m.boards.filter((b) => b.code === code && b.usage.includes(usage));
+  for (const entry of codes) {
+    // "3025~Kronospan": a code two makers use for different decors, with the maker of the wanted one.
+    const [code, maker] = entry.split("~");
+    const hits = m.boards.filter((b) => b.code === code && b.usage.includes(usage) && (!maker || b.brand.toLowerCase() === maker.toLowerCase()));
     const best = hits.sort((a, b) => Number(b.inStock && !!b.edge) - Number(a.inStock && !!a.edge))[0];
     if (best) return best.sku;
   }
