@@ -5,8 +5,8 @@ import { normalizeConfig } from "./configurator/engine";
 import type { MaterialSet } from "./configurator/materials";
 import type { Config, DoorType, FurnitureType, HandleType, Section } from "./configurator/types";
 
-export type Room = "bedroom" | "living" | "hallway" | "study" | "kids";
-export const ROOMS: Room[] = ["bedroom", "living", "hallway", "study", "kids"];
+export type Room = "kitchen" | "bedroom" | "living" | "hallway" | "study" | "kids";
+export const ROOMS: Room[] = ["kitchen", "bedroom", "living", "hallway", "study", "kids"];
 
 interface Text { title: string; text: string; points: [string, string, string] }
 
@@ -23,6 +23,8 @@ export interface Collection {
   handle: HandleType;
   plinth: boolean;
   lighting: boolean;
+  /** Kitchen: wall cabinets above the base units. */
+  upper?: boolean;
   /** Decor codes in order of preference; the first one in the catalogue is used. */
   body: string[];
   front: string[];
@@ -34,6 +36,32 @@ export interface Collection {
 const S = (fill: Section["fill"], shelves = 0, drawers = 0): Section => ({ fill, shelves, drawers });
 
 export const COLLECTIONS: Collection[] = [
+  {
+    id: "keizer", name: "Keizer", room: "kitchen", type: "kitchen",
+    width: 3000, height: 860, depth: 560,
+    sections: [S("drawers", 0, 3), S("shelves", 1), S("sink"), S("oven", 0, 1), S("drawers", 0, 2)],
+    doors: "hinged", handle: "bar", plinth: true, lighting: true, upper: true,
+    body: ["W980", "W1000"], front: ["H3303", "H1180"], ground: "#ece6dd",
+    t: {
+      en: { title: "3 m kitchen in Hamilton oak", text: "A straight 3-metre kitchen: oak fronts on a white body, a deep drawer stack for pans, the sink and the oven under one worktop, and lit wall cabinets either side of the cooker hood.", points: ["Five base units and wall cabinets", "Worktop from the catalogue included", "LED in the wall cabinets"] },
+      nl: { title: "Keuken van 3 m in Hamilton-eiken", text: "Een rechte keuken van 3 meter: eiken fronten op een witte kast, een diepe ladekolom voor pannen, spoelbak en oven onder één werkblad en verlichte bovenkasten naast de afzuigkap.", points: ["Vijf onderkasten en bovenkasten", "Werkblad uit de catalogus inbegrepen", "Led in de bovenkasten"] },
+      es: { title: "Cocina de 3 m en roble Hamilton", text: "Una cocina lineal de 3 metros: frentes de roble sobre cuerpo blanco, cajonera profunda para ollas, fregadero y horno bajo una misma encimera y muebles altos iluminados a ambos lados de la campana.", points: ["Cinco módulos bajos y muebles altos", "Encimera del catálogo incluida", "LED en los muebles altos"] },
+      ru: { title: "Кухня 3 м в дубе Гамильтон", text: "Прямая кухня на 3 метра: дубовые фасады на белом корпусе, глубокие ящики для кастрюль, мойка и духовка под одной столешницей и верхние шкафы с подсветкой по обе стороны от вытяжки.", points: ["Пять нижних модулей и верхние шкафы", "Столешница из каталога включена", "LED в верхних шкафах"] },
+    },
+  },
+  {
+    id: "haven", name: "Haven", room: "kitchen", type: "kitchen",
+    width: 2400, height: 860, depth: 560,
+    sections: [S("drawers", 0, 3), S("sink"), S("oven", 0, 1), S("shelves", 1)],
+    doors: "hinged", handle: "gola", plinth: true, lighting: false, upper: false,
+    body: ["U190", "U164"], front: ["3027", "3097"], ground: "#e6e8e3",
+    t: {
+      en: { title: "Handle-less kitchen in forest green", text: "A compact 2.4 m kitchen without wall cabinets: supermatt forest-green fronts with a gola groove on a black body. Open wall space above for shelves, tiles or a window.", points: ["Gola profile, no handles", "Supermatt green, fingerprint-resistant", "No wall units: an open, light wall"] },
+      nl: { title: "Greeploze keuken in bosgroen", text: "Een compacte keuken van 2,4 m zonder bovenkasten: supermatte bosgroene fronten met een gola-greep op een zwarte kast. Vrije wand erboven voor planken, tegels of een raam.", points: ["Gola-profiel, zonder grepen", "Supermat groen, vingerafdrukbestendig", "Geen bovenkasten: een open, lichte wand"] },
+      es: { title: "Cocina sin tiradores en verde bosque", text: "Una cocina compacta de 2,4 m sin muebles altos: frentes supermate verde bosque con perfil gola sobre cuerpo negro. Pared libre encima para baldas, azulejos o una ventana.", points: ["Perfil gola, sin tiradores", "Verde supermate, antihuellas", "Sin muebles altos: pared abierta y luminosa"] },
+      ru: { title: "Кухня без ручек в лесном зелёном", text: "Компактная кухня 2,4 м без верхних шкафов: суперматовые фасады цвета лесной зелени с профилем Gola на чёрном корпусе. Свободная стена сверху — для полок, плитки или окна.", points: ["Профиль Gola, без ручек", "Суперматовый зелёный без отпечатков", "Без верхних шкафов: открытая светлая стена"] },
+    },
+  },
   {
     id: "amstel", name: "Amstel", room: "bedroom", type: "wardrobe",
     width: 2400, height: 2400, depth: 600,
@@ -208,7 +236,7 @@ export function collectionConfig(c: Collection, m: MaterialSet): Config {
   return normalizeConfig(
     {
       type: c.type, width: c.width, height: c.height, depth: c.depth, sections: c.sections,
-      doors: c.doors, handle: c.handle, plinth: c.plinth, lighting: c.lighting,
+      doors: c.doors, handle: c.handle, plinth: c.plinth, lighting: c.lighting, upper: c.upper,
       bodyDecor: boardSku(m, c.body, "body"), frontDecor: boardSku(m, c.front, "front") ?? boardSku(m, c.front, "body"),
     },
     m,

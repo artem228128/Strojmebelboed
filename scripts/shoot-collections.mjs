@@ -16,8 +16,19 @@ mkdirSync("public/collections", { recursive: true });
 const tmp = mkdtempSync(path.join(tmpdir(), "shoot-"));
 for (const c of list) {
   const png = path.join(tmp, `${c.id}.png`);
-  const q = c.doors === "hinged" && c.type === "wardrobe" ? "open=1&m=1.25" : c.type === "wardrobe" ? "m=1.2" : c.type === "sideboard" ? "m=1.0" : "m=1.2";
-  execFileSync(CHROME, ["--headless=new", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--hide-scrollbars", "--window-size=1200,900", "--virtual-time-budget=20000", `--user-data-dir=${path.join(tmp, "profile")}`, `--screenshot=${png}`, `${BASE}/en/collections/${c.id}/shot?${q}`], { stdio: "ignore" });
+  const q = c.type === "kitchen" ? "m=1.1" : c.doors === "hinged" && c.type === "wardrobe" ? "open=1&m=1.25" : c.type === "wardrobe" ? "m=1.2" : c.type === "sideboard" ? "m=1.0" : "m=1.2";
+  // The model appears once its decor photos load; on a slow supplier CDN the first shot can be empty (one flat
+  // colour). Retries share one browser profile, so the photos come from its cache the second time.
+  let ok = false;
+  for (let attempt = 1; attempt <= 4 && !ok; attempt++) {
+    execFileSync(CHROME, ["--headless=new", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--hide-scrollbars", "--window-size=1200,900", `--virtual-time-budget=${20000 + attempt * 10000}`, `--user-data-dir=${path.join(tmp, "profile")}`, `--screenshot=${png}`, `${BASE}/en/collections/${c.id}/shot?${q}`], { stdio: "ignore" });
+    const { channels } = await sharp(png).stats();
+    ok = channels.slice(0, 3).some((ch) => ch.stdev > 6);
+  }
+  if (!ok) {
+    console.log("✗", c.id, "(empty frame, kept the old picture)");
+    continue;
+  }
   await sharp(png).webp({ quality: 80 }).toFile(`public/collections/${c.id}.webp`);
   console.log("✓", c.id);
 }

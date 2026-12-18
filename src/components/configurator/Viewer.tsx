@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import * as THREE from "three";
 import { decorById } from "@/lib/configurator/catalog";
 import type { Board } from "@/lib/configurator/materials";
-import { BACK_T, T, layout, WALL_MOUNT } from "@/lib/configurator/engine";
+import { BACK_T, KITCHEN, T, kitchenBase, kitchenWalls, layout, WALL_MOUNT } from "@/lib/configurator/engine";
 import type { Config } from "@/lib/configurator/types";
 
 const S = 1 / 1000; // mm → m
@@ -113,8 +113,10 @@ const metal = new THREE.MeshStandardMaterial({ color: "#9a9a9a", metalness: 0.8,
 const dark = new THREE.MeshStandardMaterial({ color: "#2b2b2b", metalness: 0.4, roughness: 0.5 });
 const backMat = new THREE.MeshStandardMaterial({ color: "#d9d3c8", roughness: 0.9 });
 const ledMat = new THREE.MeshStandardMaterial({ color: "#fff6dc", emissive: "#ffe9b0", emissiveIntensity: 2 });
+const glassMat = new THREE.MeshStandardMaterial({ color: "#151515", metalness: 0.6, roughness: 0.15 });
+const steelMat = new THREE.MeshStandardMaterial({ color: "#d4d6d8", metalness: 0.35, roughness: 0.35 });
 
-function Furniture({ c, doorsOpen, looks }: { c: Config; doorsOpen: boolean; looks?: { body: Look; front: Look } }) {
+function Furniture({ c, doorsOpen, looks, at }: { c: Config; doorsOpen: boolean; looks?: { body: Look; front: Look }; at?: [number, number, number] }) {
   const L = useMemo(() => layout(c), [c]);
   const body = useDecorMaterial(looks?.body ?? demoLook(c.bodyDecor));
   const front = useDecorMaterial(looks?.front ?? demoLook(c.frontDecor));
@@ -129,10 +131,11 @@ function Furniture({ c, doorsOpen, looks }: { c: Config; doorsOpen: boolean; loo
   const innerD = c.doors === "sliding" ? D - 100 : D;
   const y0 = L.plinthH;
   const n = c.sections.length;
-  const handleY = c.type === "wardrobe" || c.type === "hallway" ? Math.min(1050, y0 + L.carcassH / 2) : y0 + L.carcassH - 70;
+  const handleY = c.type === "wardrobe" || c.type === "hallway" ? Math.min(1050, y0 + L.carcassH / 2) : c.type === "wallcab" ? y0 + 70 : y0 + L.carcassH - 70;
+  const pos = at ?? [-c.width / 2, WALL_MOUNT[c.type] ?? 0, -c.depth / 2];
 
   return (
-    <group position={[(-c.width / 2) * S, (WALL_MOUNT[c.type] ?? 0) * S, (-c.depth / 2) * S]}>
+    <group position={[pos[0] * S, pos[1] * S, pos[2] * S]}>
       {c.plinth && <Box w={c.width - 20} h={L.plinthH - 10} d={T} x={c.width / 2} y={(L.plinthH - 10) / 2} z={c.depth - 60} m={body} />}
       <Box w={c.width} h={L.carcassH} d={BACK_T} x={c.width / 2} y={y0 + L.carcassH / 2} z={BACK_T / 2} m={backMat} />
       {Array.from({ length: n + 1 }).map((_, i) => {
@@ -167,6 +170,16 @@ function Furniture({ c, doorsOpen, looks }: { c: Config; doorsOpen: boolean; loo
               ),
             )}
             {c.lighting && <Box w={s.width - 60} h={6} d={20} x={cx} y={y0 + L.carcassH - T - 3} z={BACK_T + D - 60} m={ledMat} />}
+            {c.sections[i].fill === "oven" && s.drawers[0] && (() => {
+              const low = s.drawers[0].h + 2 * T;
+              const h = L.carcassH - low - 3;
+              return (
+                <>
+                  <Box w={s.width + 2 * T - 3} h={h} d={T} x={cx} y={y0 + low + h / 2} z={c.depth + T / 2} m={glassMat} />
+                  <Box w={s.width - 60} h={14} d={30} x={cx} y={y0 + low + h - 60} z={c.depth + T + 15} m={steelMat} />
+                </>
+              );
+            })()}
           </group>
         );
       })}
@@ -187,6 +200,51 @@ function Furniture({ c, doorsOpen, looks }: { c: Config; doorsOpen: boolean; loo
         );
       })}
       {c.handle === "gola" && c.doors === "hinged" && <Box w={c.width} h={20} d={6} x={c.width / 2} y={y0 + L.carcassH - 10} z={c.depth + T} m={dark} />}
+    </group>
+  );
+}
+
+/** A kitchen: base units, worktop with sink and hob, the oven, wall units and the cooker hood between them. */
+function Kitchen({ c, doorsOpen, looks }: { c: Config; doorsOpen: boolean; looks?: { body: Look; front: Look; worktop?: Look } }) {
+  const base = useMemo(() => kitchenBase(c), [c]);
+  const walls = useMemo(() => kitchenWalls(c), [c]);
+  const top = useDecorMaterial(looks?.worktop ?? { color: "#cfc9c0", image: null, gloss: false, wood: false });
+  const x0 = -c.width / 2;
+  const z0 = -c.depth / 2;
+  const mod = c.width / c.sections.length;
+  const topY = KITCHEN.baseH + KITCHEN.worktopT / 2;
+  const topD = Math.max(KITCHEN.worktopD, c.depth + 30);
+  return (
+    <group>
+      <Furniture c={base} doorsOpen={doorsOpen} looks={looks} at={[x0, 0, z0]} />
+      <Box w={c.width} h={KITCHEN.worktopT} d={topD} x={0} y={topY} z={z0 + topD / 2} m={top} />
+      {c.sections.map((s, i) => {
+        const cx = x0 + mod * (i + 0.5);
+        if (s.fill === "sink")
+          return (
+            <group key={`k${i}`}>
+              <Box w={Math.min(500, mod - 120)} h={6} d={420} x={cx} y={KITCHEN.baseH + KITCHEN.worktopT + 1} z={z0 + topD / 2 + 20} m={steelMat} />
+              <Box w={30} h={260} d={30} x={cx} y={KITCHEN.baseH + KITCHEN.worktopT + 130} z={z0 + 70} m={steelMat} />
+              <Box w={30} h={30} d={170} x={cx} y={KITCHEN.baseH + KITCHEN.worktopT + 250} z={z0 + 150} m={steelMat} />
+            </group>
+          );
+        if (s.fill === "oven")
+          return (
+            <group key={`k${i}`}>
+              <Box w={Math.min(580, mod - 40)} h={6} d={510} x={cx} y={KITCHEN.baseH + KITCHEN.worktopT + 3} z={z0 + topD / 2 + 10} m={glassMat} />
+              {c.upper !== false && (
+                <>
+                  <Box w={Math.min(600, mod - 20)} h={90} d={480} x={cx} y={KITCHEN.wallBottom + 45} z={z0 + 240} m={steelMat} />
+                  <Box w={280} h={KITCHEN.wallH - 90} d={240} x={cx} y={KITCHEN.wallBottom + 90 + (KITCHEN.wallH - 90) / 2} z={z0 + 120} m={steelMat} />
+                </>
+              )}
+            </group>
+          );
+        return null;
+      })}
+      {walls.map((w, i) => (
+        <Furniture key={`w${i}`} c={w.config} doorsOpen={doorsOpen} looks={looks} at={[x0 + w.x, KITCHEN.wallBottom, z0]} />
+      ))}
     </group>
   );
 }
@@ -221,10 +279,12 @@ function useReducedMotion() {
   );
 }
 
-export function Viewer({ config, looks, doorsOpen = false, autoRotate = false, dims = true, interactive = true, ground = "#efe9e0", margin = 1.25, zoom = true }: { config: Config; looks?: { body: Look; front: Look }; doorsOpen?: boolean; autoRotate?: boolean; dims?: boolean; interactive?: boolean; ground?: string; margin?: number; zoom?: boolean }) {
+export function Viewer({ config, looks, doorsOpen = false, autoRotate = false, dims = true, interactive = true, ground = "#efe9e0", margin = 1.25, zoom = true }: { config: Config; looks?: { body: Look; front: Look; worktop?: Look }; doorsOpen?: boolean; autoRotate?: boolean; dims?: boolean; interactive?: boolean; ground?: string; margin?: number; zoom?: boolean }) {
   const reduced = useReducedMotion();
-  const span = Math.max(config.width, config.height) * S;
+  const span = Math.max(config.width, config.type === "kitchen" ? 2200 : config.height) * S;
+  const kitchen = config.type === "kitchen";
   const mount = WALL_MOUNT[config.type] ?? 0;
+  const tall = kitchen ? (config.upper === false ? KITCHEN.baseH + 600 : KITCHEN.wallBottom + KITCHEN.wallH) : config.height;
   return (
     <Canvas shadows dpr={[1, 2]} camera={{ position: [span * 0.55, span * 0.55, span * 1.45], fov: 38 }} gl={{ preserveDrawingBuffer: true }}>
       <color attach="background" args={[ground]} />
@@ -232,7 +292,7 @@ export function Viewer({ config, looks, doorsOpen = false, autoRotate = false, d
       <directionalLight position={[3, 5, 4]} intensity={1.6} castShadow shadow-mapSize={[2048, 2048]} shadow-camera-left={-4} shadow-camera-right={4} shadow-camera-top={4} shadow-camera-bottom={-1} />
       <directionalLight position={[-4, 2, 3]} intensity={0.5} />
       <Bounds key={`${config.type}-${config.sections.length}`} fit clip observe margin={margin} maxDuration={0.6}>
-        <Furniture c={config} doorsOpen={doorsOpen} looks={looks} />
+        {config.type === "kitchen" ? <Kitchen c={config} doorsOpen={doorsOpen} looks={looks} /> : <Furniture c={config} doorsOpen={doorsOpen} looks={looks} />}
       </Bounds>
       {dims && <Dims c={config} />}
       <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
@@ -240,13 +300,13 @@ export function Viewer({ config, looks, doorsOpen = false, autoRotate = false, d
         <shadowMaterial opacity={0.12} />
       </mesh>
       <ContactShadows position={[0, 0.001, 0]} opacity={0.45} scale={10} blur={2.4} far={3} />
-      {mount > 0 && (
-        <mesh position={[0, (mount + config.height / 2) * S, (-config.depth / 2 - 1) * S]} receiveShadow>
-          <planeGeometry args={[(config.width + 1600) * S, (config.height + 1400) * S]} />
+      {(mount > 0 || kitchen) && (
+        <mesh position={[0, (mount + tall / 2) * S, (-config.depth / 2 - 1) * S]} receiveShadow>
+          <planeGeometry args={[(config.width + 1600) * S, (tall + 1400) * S]} />
           <meshStandardMaterial color={ground} roughness={1} />
         </mesh>
       )}
-      <OrbitControls makeDefault enabled={interactive} autoRotate={autoRotate && !reduced} autoRotateSpeed={0.6} target={[0, (mount + config.height / 2) * S, 0]} minDistance={0.8} maxDistance={10} maxPolarAngle={Math.PI / 2 - 0.02} enablePan={interactive} enableZoom={interactive && zoom} />
+      <OrbitControls makeDefault enabled={interactive} autoRotate={autoRotate && !reduced} autoRotateSpeed={0.6} target={[0, (mount + tall / 2) * S, 0]} minDistance={0.8} maxDistance={10} maxPolarAngle={Math.PI / 2 - 0.02} enablePan={interactive} enableZoom={interactive && zoom} />
     </Canvas>
   );
 }

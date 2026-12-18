@@ -1,7 +1,7 @@
 "use client";
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
-import { FILLS, LIMITS, PRESETS, hardware, isWall, parts, quote, validate } from "@/lib/configurator/engine";
+import { FILLS, KITCHEN_FILLS, LIMITS, PRESETS, hardware, isWall, parts, pick, quote, validate } from "@/lib/configurator/engine";
 import { boardById, type MaterialSet, type Slot } from "@/lib/configurator/materials";
 import { useMe } from "@/components/auth/useMe";
 import { useConfigurator, useHydrated } from "@/lib/configurator/store";
@@ -32,9 +32,21 @@ const UNIT: Record<string, Record<Locale, string>> = {
   "уп.": { en: "pack", nl: "pak", es: "paquete", ru: "уп." },
 };
 
+/** Worktop photos are product shots, not textures: the 3D gets a colour read from the worktop's name. */
+function worktopLook(name: string) {
+  const n = name.toLowerCase();
+  const color = /чорн|черн|black|zwart|negro|графіт|graphite|антрацит|anthrac|базальт|basalt/.test(n) ? "#2e2d2c"
+    : /дуб|oak|eiken|roble|горіх|орех|walnut|noten|nogal|дерев|wood/.test(n) ? "#b48a5c"
+    : /бетон|concrete|beton|hormig|сір|сер|grey|gray|grijs|gris|сталь|steel|staal|acero/.test(n) ? "#a9a7a3"
+    : /бежев|beige|crema|кремов|sand/.test(n) ? "#ddd2c1"
+    : "#ebe8e3";
+  return { color, image: null, gloss: false, wood: color === "#b48a5c" };
+}
+
 export function Configurator({ lang, t, preset, initial, decor, project, materials: M }: { lang: Locale; t: Dict; preset?: string; initial?: Config; decor?: string; project?: string; materials: MaterialSet }) {
   const s = useConfigurator();
   const c = s.config;
+  const kitchen = c.type === "kitchen";
   const mounted = useHydrated();
   const [tab, setTab] = useState<Tab>("size");
   const [doorsOpen, setDoorsOpen] = useState(false);
@@ -72,7 +84,11 @@ export function Configurator({ lang, t, preset, initial, decor, project, materia
   const q = useMemo(() => quote(c, M), [c, M]);
   const P = useMemo(() => parts(c, M), [c, M]);
   const H = useMemo(() => hardware(c, M), [c, M]);
-  const looks = useMemo(() => ({ body: lookOf(boardById(M, c.bodyDecor)), front: lookOf(boardById(M, c.frontDecor)) }), [M, c.bodyDecor, c.frontDecor]);
+  const worktopName = c.type === "kitchen" ? pick(M, c, "worktop").name : "";
+  const looks = useMemo(
+    () => ({ body: lookOf(boardById(M, c.bodyDecor)), front: lookOf(boardById(M, c.frontDecor)), worktop: worktopName ? worktopLook(worktopName) : undefined }),
+    [M, c.bodyDecor, c.frontDecor, worktopName],
+  );
   const unit = (u: string) => UNIT[u]?.[lang] ?? u;
   const hasErrors = issues.some((i) => i.level === "error");
 
@@ -144,9 +160,11 @@ export function Configurator({ lang, t, preset, initial, decor, project, materia
           <div className="max-h-[580px] space-y-5 overflow-y-auto p-5">
             {tab === "size" && (
               <>
-                {(["width", "height", "depth"] as const).map((k) => (
-                  <Slider key={k} label={t.cfg[k]} unit={t.cfg.mm} value={c[k]} min={LIMITS[k][0]} max={LIMITS[k][1]} step={10} onChange={(v) => s.set({ [k]: v } as Partial<Config>)} />
+                {(kitchen ? (["width", "depth"] as const) : (["width", "height", "depth"] as const)).map((k) => (
+                  <Slider key={k} label={t.cfg[k]} unit={t.cfg.mm} value={c[k]} min={kitchen && k === "depth" ? 500 : LIMITS[k][0]} max={kitchen && k === "depth" ? 650 : LIMITS[k][1]} step={10} onChange={(v) => s.set({ [k]: v } as Partial<Config>)} />
                 ))}
+                {kitchen && <Toggle label={t.cfg.upper} value={c.upper !== false} onChange={(v) => s.set({ upper: v })} />}
+                {kitchen && <p className="text-xs text-muted">{t.cfg.kitchenNote}</p>}
                 <div>
                   <span className="label">{t.cfg.sections}</span>
                   <div className="flex items-center gap-3">
@@ -162,18 +180,18 @@ export function Configurator({ lang, t, preset, initial, decor, project, materia
               c.sections.map((sec, i) => (
                 <div key={i} className="rounded-[var(--radius-sm)] border border-line p-3">
                   <div className="mb-2 flex items-center justify-between">
-                    <span className="font-medium">{t.cfg.section} {i + 1}</span>
+                    <span className="font-medium">{kitchen ? t.cfg.module : t.cfg.section} {i + 1}</span>
                     {c.sections.length > 1 && (
                       <button onClick={() => s.removeSection(i)} className="text-xs text-muted hover:text-[#9c3b2b]">{t.cfg.remove}</button>
                     )}
                   </div>
                   <select className="field" value={sec.fill} onChange={(e) => s.setSection(i, { fill: e.target.value as typeof sec.fill, drawers: e.target.value.startsWith("drawers") && !sec.drawers ? 3 : sec.drawers, shelves: sec.shelves || 3 })}>
-                    {FILLS.map((f) => (
+                    {(kitchen ? KITCHEN_FILLS : FILLS).map((f) => (
                       <option key={f} value={f}>{t.cfg.fills[f]}</option>
                     ))}
                   </select>
                   <div className="mt-2 grid grid-cols-2 gap-2">
-                    {sec.fill !== "open" && sec.fill !== "rod" && sec.fill !== "drawers" && (
+                    {!["open", "rod", "drawers", "sink", "oven"].includes(sec.fill) && (
                       <Counter label={t.cfg.shelves} value={sec.shelves} min={0} max={LIMITS.shelves[1]} onChange={(v) => s.setSection(i, { shelves: v })} />
                     )}
                     {sec.fill.startsWith("drawers") && <Counter label={t.cfg.drawers} value={sec.drawers} min={1} max={LIMITS.drawers[1]} onChange={(v) => s.setSection(i, { drawers: v })} />}
@@ -182,7 +200,7 @@ export function Configurator({ lang, t, preset, initial, decor, project, materia
               ))}
             {tab === "fronts" && (
               <>
-                <Choice label={t.cfg.doors} value={c.doors} options={t.cfg.doorTypes} onChange={(v) => s.set({ doors: v as DoorType })} />
+                {!kitchen && <Choice label={t.cfg.doors} value={c.doors} options={t.cfg.doorTypes} onChange={(v) => s.set({ doors: v as DoorType })} />}
                 <Choice label={t.cfg.handle} value={c.handle} options={t.cfg.handles} onChange={(v) => s.set({ handle: v as HandleType })} />
               </>
             )}
@@ -197,7 +215,7 @@ export function Configurator({ lang, t, preset, initial, decor, project, materia
             )}
             {tab === "extras" && (
               <>
-                {!isWall(c) && <Toggle label={t.cfg.plinth} value={c.plinth} onChange={(v) => s.set({ plinth: v })} />}
+                {!isWall(c) && !kitchen && <Toggle label={t.cfg.plinth} value={c.plinth} onChange={(v) => s.set({ plinth: v })} />}
                 <Toggle label={t.cfg.lighting} value={c.lighting} onChange={(v) => s.set({ lighting: v })} />
               </>
             )}

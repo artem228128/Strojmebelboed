@@ -43,6 +43,7 @@ export const HARDWARE = {
   confirmat: { name: "Confirmat screw 7×50 (pack of 10)", price: 0.9 },
   leg: { name: "Adjustable plinth leg 100 mm", price: 1.7 },
   hanger: { name: "Concealed cabinet hanger set (pair)", price: 9 },
+  worktop: { name: "Laminated worktop 3050×600×38 mm", price: 95 },
   led: { name: "LED profile with diffuser + driver (per metre)", price: 19 },
 } as const;
 

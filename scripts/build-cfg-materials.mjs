@@ -178,6 +178,8 @@ const SLOTS = {
   push: { cats: ["Push Open (Механізми виштовхування)"], inc: /^Механізм P2O|виштовхувач/i, exc: /заглуш|кріплен|адаптер|планка/i },
   track: { cats: ["Направляючий профіль", "Горизонтальний профіль"], inc: /напрямн|направляюч/i, exc: /заглуш/i },
   rollers: { cats: ["Фурнітура для розсувної системи"], inc: /комплект\s*роликів/i, exc: /скл/i },
+  // Kitchen worktops, 38 mm, 600–700 mm deep, sold as whole lengths (3050 / 4100 / 4200 mm).
+  worktop: { anyCat: /^Стільниці \(на основі ДСП\)$|^Стільниці ДСП$/, inc: /\d{4}\s*[хx]\s*[67]\d\d\s*[хx]\s*38/i, exc: /2 сорт|уцінк|кут|з'єднув|планк|пристін/i, len: (n) => Number(n.match(/(\d{4})\s*[хx]\s*[67]\d\d/i)?.[1]) || null, keep: 40 },
   // Pairs of concealed hangers for wall cabinets (one pair per metre of width).
   hanger: { cats: ["Навіс меблевий"], inc: /(к-т|комплект).*навіс|навіс.*пар/i, exc: /скл|заглуш|планка\s*монтаж/i },
 };
@@ -191,9 +193,9 @@ const hardware = {};
 for (const [slot, rule] of Object.entries(SLOTS)) {
   const opts = rows
     .filter((d) => (rule.cats ? d.cats.some((c) => rule.cats.includes(c)) : d.cats.some((c) => rule.anyCat.test(c))) && rule.inc.test(d.name) && !rule.exc.test(d.name))
-    .map((d) => ({ sku: d.sku, name: d.name, priceUAH: d.priceUAH, unit: d.unit, len: lengthMm(d.name), image: img(d), inStock: inStock(d) }))
+    .map((d) => ({ sku: d.sku, name: d.name, priceUAH: d.priceUAH, unit: d.unit, len: rule.len ? rule.len(d.name) : lengthMm(d.name), image: img(d), inStock: inStock(d) }))
     .sort((a, b) => b.inStock - a.inStock || a.priceUAH - b.priceUAH);
-  hardware[slot] = opts.slice(0, slot === "runner" ? 60 : 12);
+  hardware[slot] = opts.slice(0, rule.keep ?? (slot === "runner" ? 60 : 12));
 }
 
 writeFileSync(OUT, JSON.stringify({ boards, hdf: hdf.slice(0, 4), hardware }));

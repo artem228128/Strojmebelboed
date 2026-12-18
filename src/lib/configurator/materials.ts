@@ -3,8 +3,8 @@
 // below keeps the engine working where no catalogue is loaded (AI prompts, tests, the home page).
 import { DECORS, EDGE_PRICE_PER_M, HANDLES, HARDWARE, HDF_PRICE_PER_M2 } from "./catalog";
 
-export type Slot = "hinge" | "runner" | "pin" | "screw" | "leg" | "rod" | "ledStrip" | "ledProfile" | "bar" | "knob" | "gola" | "push" | "track" | "rollers" | "hanger";
-export const SLOTS: Slot[] = ["hinge", "runner", "pin", "screw", "leg", "rod", "ledStrip", "ledProfile", "bar", "knob", "gola", "push", "track", "rollers", "hanger"];
+export type Slot = "hinge" | "runner" | "pin" | "screw" | "leg" | "rod" | "ledStrip" | "ledProfile" | "bar" | "knob" | "gola" | "push" | "track" | "rollers" | "hanger" | "worktop";
+export const SLOTS: Slot[] = ["hinge", "runner", "pin", "screw", "leg", "rod", "ledStrip", "ledProfile", "bar", "knob", "gola", "push", "track", "rollers", "hanger", "worktop"];
 
 export type Group = "uni" | "wood" | "stone" | "fantasy" | "metal";
 
@@ -131,6 +131,7 @@ export const DEMO_SET: MaterialSet = {
     track: [demoHw(HARDWARE.sliding.name, HARDWARE.sliding.price, "м.п.")],
     rollers: [demoHw(HARDWARE.slidingDoorKit.name, HARDWARE.slidingDoorKit.price)],
     hanger: [demoHw(HARDWARE.hanger.name, HARDWARE.hanger.price, "к-т")],
+    worktop: [demoHw(HARDWARE.worktop.name, HARDWARE.worktop.price, "шт", 3050)],
   },
   edgeFallback: { cost: EDGE_PRICE_PER_M, price: Math.round(EDGE_PRICE_PER_M * VAT * 100) / 100 },
 };

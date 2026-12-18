@@ -8,7 +8,7 @@ export const BACK_T = 4; // HDF back panel
 export const PLINTH_H = 100;
 export const DOOR_GAP = 3;
 export const MAX_BOARD = 2780; // usable length of a 2800×2070 board
-export const MAX_HINGED_LEAF = 600;
+export const MAX_HINGED_LEAF = 650;
 export const DRAWER_H = 180;
 
 export const LIMITS = {
@@ -21,6 +21,12 @@ export const LIMITS = {
 } as const;
 
 export const FILLS: FillType[] = ["shelves", "rod", "rod_shelf", "drawers", "drawers_shelves", "open"];
+/** Base-unit fills of a kitchen: a cupboard, a drawer stack, the sink, the oven with a drawer under it, an open niche. */
+export const KITCHEN_FILLS: FillType[] = ["shelves", "drawers", "sink", "oven", "open"];
+const ALL_FILLS: FillType[] = [...FILLS, "sink", "oven"];
+
+/** Kitchen sizes (mm): base units with plinth, worktop, wall units and where they hang. */
+export const KITCHEN = { baseH: 860, worktopT: 38, worktopD: 600, wallH: 720, wallD: 320, wallBottom: 1450, oven: 595 };
 
 export const DEFAULT_CONFIG: Config = {
   type: "wardrobe",
@@ -99,6 +105,11 @@ export const PRESETS: Record<string, Config> = {
     sections: [{ fill: "shelves", shelves: 1, drawers: 0 }, { fill: "shelves", shelves: 1, drawers: 0 }],
     doors: "hinged", bodyDecor: "white-w980", frontDecor: "oak-halifax", handle: "push", plinth: false, lighting: true,
   },
+  kitchen: {
+    type: "kitchen", width: 2400, height: 860, depth: 560,
+    sections: [{ fill: "drawers", shelves: 0, drawers: 3 }, { fill: "sink", shelves: 0, drawers: 0 }, { fill: "oven", shelves: 0, drawers: 1 }, { fill: "shelves", shelves: 1, drawers: 0 }],
+    doors: "hinged", bodyDecor: "white-w980", frontDecor: "oak-halifax", handle: "bar", plinth: true, lighting: true, upper: true,
+  },
   wallshelf: {
     type: "wallshelf", width: 1200, height: 400, depth: 300,
     sections: [{ fill: "open", shelves: 0, drawers: 0 }, { fill: "open", shelves: 0, drawers: 0 }, { fill: "open", shelves: 0, drawers: 0 }],
@@ -126,7 +137,7 @@ export function normalizeConfig(c: Partial<Config>, m: MaterialSet = DEMO_SET): 
   const sections = (c.sections?.length ? c.sections : base.sections)
     .slice(0, LIMITS.sections[1])
     .map((s: Partial<Section>) => ({
-      fill: FILLS.includes(s.fill as FillType) ? (s.fill as FillType) : "shelves",
+      fill: ALL_FILLS.includes(s.fill as FillType) ? (s.fill as FillType) : "shelves",
       shelves: Math.round(clamp(Number(s.shelves ?? 0), ...LIMITS.shelves)),
       drawers: Math.round(clamp(Number(s.drawers ?? 0), ...LIMITS.drawers)),
     }));
@@ -140,18 +151,21 @@ export function normalizeConfig(c: Partial<Config>, m: MaterialSet = DEMO_SET): 
     const v = c.hw?.[k];
     if (typeof v === "string" && v.length < 200) hw[k] = v;
   }
+  const type = c.type && c.type in PRESETS ? c.type : base.type;
+  const kitchen = type === "kitchen";
   return {
-    type: c.type && c.type in PRESETS ? c.type : base.type,
+    type,
     width: Math.round(clamp(Number(c.width ?? base.width), ...LIMITS.width)),
-    height: Math.round(clamp(Number(c.height ?? base.height), ...LIMITS.height)),
-    depth: Math.round(clamp(Number(c.depth ?? base.depth), ...LIMITS.depth)),
+    height: kitchen ? KITCHEN.baseH : Math.round(clamp(Number(c.height ?? base.height), ...LIMITS.height)),
+    depth: Math.round(kitchen ? clamp(Number(c.depth ?? base.depth), 500, 650) : clamp(Number(c.depth ?? base.depth), ...LIMITS.depth)),
     sections,
-    doors: c.doors && ["hinged", "sliding", "none"].includes(c.doors) ? c.doors : base.doors,
+    doors: kitchen ? "hinged" : c.doors && ["hinged", "sliding", "none"].includes(c.doors) ? c.doors : base.doors,
     bodyDecor: board(c.bodyDecor, "body", def.body.sku, base.bodyDecor),
     frontDecor: board(c.frontDecor, "front", def.front.sku, base.frontDecor),
     handle: c.handle && ["bar", "knob", "gola", "push"].includes(c.handle) ? c.handle : base.handle,
-    plinth: c.type && c.type in WALL_MOUNT ? false : (c.plinth ?? base.plinth),
+    plinth: kitchen ? true : c.type && c.type in WALL_MOUNT ? false : (c.plinth ?? base.plinth),
     lighting: c.lighting ?? base.lighting,
+    ...(kitchen ? { upper: c.upper ?? true } : {}),
     hw,
   };
 }
@@ -183,6 +197,11 @@ function fillLayout(s: Section, innerH: number) {
     for (let i = 1; i <= n; i++) shelves.push(from + ((to - from) * i) / (n + 1) - T / 2);
   };
   switch (s.fill) {
+    case "sink":
+      break;
+    case "oven":
+      drawers.push({ y: 0, h: Math.max(100, innerH - KITCHEN.oven) });
+      break;
     case "shelves":
       spread(0, innerH, s.shelves);
       break;
@@ -231,13 +250,13 @@ export function layout(c: Config): Layout {
     x0: T + i * (innerW + T),
     width: innerW,
     ...fillLayout(s, innerH),
-    drawerFronts: s.fill === "drawers" && c.doors !== "sliding",
+    drawerFronts: (s.fill === "drawers" || s.fill === "oven") && c.doors !== "sliding",
   }));
 
   const leaves: Layout["leaves"] = [];
   if (c.doors === "hinged") {
     c.sections.forEach((s, i) => {
-      if (s.fill === "drawers") return; // drawer fronts instead
+      if (s.fill === "drawers" || s.fill === "oven") return; // drawer fronts (and the oven) instead
       const sx = i * (innerW + T);
       const outerW = innerW + 2 * T;
       const count = outerW > MAX_HINGED_LEAF ? 2 : 1;
@@ -257,7 +276,7 @@ export function layout(c: Config): Layout {
 
 // ---------- validation ----------
 
-export function validate(c: Config, m: MaterialSet = DEMO_SET): Issue[] {
+function carcassValidate(c: Config, m: MaterialSet): Issue[] {
   const issues: Issue[] = [];
   const L = layout(c);
   const err = (code: string, params?: Issue["params"]) => issues.push({ level: "error", code, params });
@@ -299,7 +318,7 @@ export function validate(c: Config, m: MaterialSet = DEMO_SET): Issue[] {
 
 const piece = (p: Omit<Part, "edge">): Part => ({ ...p, edge: (p.edgeL * p.length + p.edgeW * p.width) / 1000 });
 
-export function parts(c: Config, m: MaterialSet = DEMO_SET): Part[] {
+function carcassParts(c: Config, m: MaterialSet): Part[] {
   const L = layout(c);
   const D = c.depth - BACK_T;
   const innerD = c.doors === "sliding" ? D - 100 : D;
@@ -333,7 +352,10 @@ export function parts(c: Config, m: MaterialSet = DEMO_SET): Part[] {
     backs.set(w, (backs.get(w) ?? 0) + 1);
   }
   for (const [w, qty] of backs) add({ name: "Back panel", material: "hdf", length: L.carcassH - 4, width: w, thickness: BACK_T, qty, edgeL: 0, edgeW: 0 });
-  if (c.plinth) add({ name: "Plinth board", material: c.bodyDecor, length: c.width, width: PLINTH_H - 10, thickness: bt, qty: 1, edgeL: 1, edgeW: 0 });
+  if (c.plinth) {
+    const pieces = Math.ceil(c.width / MAX_BOARD);
+    add({ name: "Plinth board", material: c.bodyDecor, length: Math.ceil(c.width / pieces), width: PLINTH_H - 10, thickness: bt, qty: pieces, edgeL: 1, edgeW: 0 });
+  }
   const leafGroups = new Map<string, { w: number; h: number; qty: number }>();
   L.leaves.forEach((l) => {
     const k = `${Math.round(l.w)}x${Math.round(l.h)}`;
@@ -380,7 +402,7 @@ function runnerFor(m: MaterialSet, c: Config, depth: number): HwOption {
   return fit[fit.length - 1] ?? line.opts[0];
 }
 
-export function hardware(c: Config, m: MaterialSet = DEMO_SET): HardwareItem[] {
+function carcassHardware(c: Config, m: MaterialSet): HardwareItem[] {
   const L = layout(c);
   const items: HardwareItem[] = [];
   const push = (slot: Slot, o: HwOption, qty: number) => {
@@ -425,6 +447,77 @@ export function hardware(c: Config, m: MaterialSet = DEMO_SET): HardwareItem[] {
     } else each(c.handle, c.doors === "sliding" ? L.leaves.length : fronts);
   }
   return items;
+}
+
+
+// ---------- kitchen ----------
+// A kitchen is a run of base units on a plinth under one worktop, and wall units above them. Above the
+// oven and hob the wall row leaves room for the cooker hood, so the wall units come in runs.
+
+export function kitchenBase(c: Config): Config {
+  return { ...c, type: "sideboard", height: KITCHEN.baseH, plinth: true, doors: "hinged", lighting: false, upper: undefined };
+}
+
+export interface WallRun { x: number; config: Config }
+export function kitchenWalls(c: Config): WallRun[] {
+  if (c.upper === false) return [];
+  const n = c.sections.length;
+  const mod = c.width / n;
+  const runs: WallRun[] = [];
+  let start = -1;
+  for (let i = 0; i <= n; i++) {
+    if (i < n && c.sections[i].fill !== "oven") {
+      if (start < 0) start = i;
+    } else if (start >= 0) {
+      const k = i - start;
+      runs.push({
+        x: start * mod,
+        config: {
+          ...c, type: "wallcab", width: Math.round(k * mod), height: KITCHEN.wallH, depth: KITCHEN.wallD, plinth: false, doors: "hinged", upper: undefined,
+          sections: Array.from({ length: k }, () => ({ fill: "shelves" as FillType, shelves: 1, drawers: 0 })),
+        },
+      });
+      start = -1;
+    }
+  }
+  return runs;
+}
+
+const isKitchen = (c: Config) => c.type === "kitchen";
+
+export function parts(c: Config, m: MaterialSet = DEMO_SET): Part[] {
+  if (!isKitchen(c)) return carcassParts(c, m);
+  return [
+    ...carcassParts(kitchenBase(c), m).map((p) => ({ ...p, name: `Base · ${p.name}` })),
+    ...kitchenWalls(c).flatMap((w, i, all) => carcassParts(w.config, m).map((p) => ({ ...p, name: `Wall${all.length > 1 ? ` ${i + 1}` : ""} · ${p.name}` }))),
+  ];
+}
+
+export function hardware(c: Config, m: MaterialSet = DEMO_SET): HardwareItem[] {
+  if (!isKitchen(c)) return carcassHardware(c, m);
+  const all = [carcassHardware(kitchenBase(c), m), ...kitchenWalls(c).map((w) => carcassHardware(w.config, m))].flat();
+  const items: HardwareItem[] = [];
+  for (const h of all) {
+    const x = items.find((y) => y.id === h.id && y.sku === h.sku && y.name === h.name);
+    if (x) x.qty = Math.round((x.qty + h.qty) * 10) / 10;
+    else items.push({ ...h });
+  }
+  const top = pick(m, c, "worktop");
+  const pieces = Math.ceil(c.width / (top.len || 3050));
+  items.push({ id: "worktop", sku: top.sku, name: top.name, qty: pieces, unit: top.unit, unitPrice: top.cost, price: top.price, image: top.image });
+  return items;
+}
+
+export function validate(c: Config, m: MaterialSet = DEMO_SET): Issue[] {
+  if (!isKitchen(c)) return carcassValidate(c, m);
+  const seen = new Set<string>();
+  const out: Issue[] = [];
+  for (const i of [carcassValidate(kitchenBase(c), m), ...kitchenWalls(c).map((w) => carcassValidate(w.config, m))].flat()) {
+    if (i.code === "wallFixing") continue;
+    const k = i.code + JSON.stringify(i.params ?? {});
+    if (!seen.has(k)) seen.add(k), out.push(i);
+  }
+  return out;
 }
 
 // ---------- sheets ----------
@@ -498,7 +591,7 @@ export function quote(c: Config, m: MaterialSet = DEMO_SET): Quote {
   const design = production * PRICING.designFee;
   const packaging = production * PRICING.packaging;
   const commercial = (production + design + packaging) * (PRICING.markup - 1);
-  const volume = (c.width * c.height * c.depth) / 1e9;
+  const volume = (c.width * (isKitchen(c) ? (c.upper === false ? 900 : 2170) : c.height) * c.depth) / 1e9;
   const transport = PRICING.transportBase + volume * PRICING.transportPerM3;
   const assembly = production * PRICING.assembly + 60;
 
