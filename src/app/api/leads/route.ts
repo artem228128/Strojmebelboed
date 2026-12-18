@@ -30,7 +30,7 @@ const Lead = z.object({
   room: z.string().max(100).optional().nullable(),
   budget: z.string().max(50).optional().nullable(),
   city: z.string().max(100).optional().nullable(),
-  files: z.array(z.object({ key: z.string().max(200).refine(isKey), name: z.string().max(200), size: z.number().int().min(0).max(MAX_BYTES) })).max(10).optional(),
+  files: z.array(z.object({ key: z.string().max(200).refine((k) => isKey(k) && k.startsWith("studio/")), name: z.string().max(200), size: z.number().int().min(0).max(MAX_BYTES) })).max(10).optional(),
   project: z.unknown().optional(),
   projectId: z.string().max(64).optional().nullable(),
   order: z.array(z.object({ sku: z.string().max(20), name: z.string().max(300).optional(), qty: z.number().int().min(1).max(9999), price: z.number().min(0) })).max(200).optional(),

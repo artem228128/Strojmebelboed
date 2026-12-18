@@ -83,6 +83,18 @@ const MIGRATIONS: string[] = [
     created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
   );
   `,
+  // Catalogue changes made in the admin panel, laid over the supplier's data: an edit of a supplier
+  // product (only the fields set), or a product added by hand (is_new = 1, every field set).
+  `
+  CREATE TABLE catalog_edits (
+    sku TEXT PRIMARY KEY,
+    data TEXT NOT NULL,
+    is_new INTEGER NOT NULL DEFAULT 0,
+    hidden INTEGER NOT NULL DEFAULT 0,
+    updated_by TEXT REFERENCES users(id) ON DELETE SET NULL,
+    updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+  );
+  `,
 ];
 
 function open() {

@@ -92,7 +92,7 @@ button, a, input, select, textarea, label { touch-action: manipulation; }
   font-size: 14px; white-space: nowrap; transition: border-color 160ms var(--ease), background-color 160ms var(--ease);
 }
 .chip:hover { border-color: color-mix(in oklab, var(--ink) 40%, var(--line)); }
-.chip[aria-current="true"], .chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--white); }
+.chip[aria-current="true"], .chip[aria-current="page"], .chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--white); }
 .chip .n { font-size: 12px; opacity: .55; font-variant-numeric: tabular-nums; }
 .badge { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 6px; font-size: 11px; font-weight: 600; }
 .tile { background: var(--cream); border-radius: var(--radius-sm); }

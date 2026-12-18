@@ -18,8 +18,13 @@ const TYPES: Record<string, string> = {
 };
 export const typeOf = (name: string) => TYPES[name.split(".").pop()?.toLowerCase() ?? ""];
 
-/** A key looks like studio/<uuid>/<name>; anything else is refused before it touches storage. */
-const KEY = /^studio\/[0-9a-f-]{36}\/[\w.-]{1,120}$/;
+/**
+ * A key looks like <area>/<uuid>/<name>; anything else is refused before it touches storage.
+ * studio: files sent with a brief (private, staff only); catalog: product photos added in the admin
+ * panel (shown to everyone through /api/img).
+ */
+export type Area = "studio" | "catalog";
+const KEY = /^(studio|catalog)\/[0-9a-f-]{36}\/[\w.-]{1,120}$/;
 export const isKey = (k: string) => KEY.test(k) && !k.includes("..");
 
 const safeName = (name: string) => {
@@ -30,9 +35,9 @@ const safeName = (name: string) => {
 
 export const storage = () => (TOKEN ? "blob" : "local");
 
-export async function saveUpload(file: File): Promise<{ key: string; name: string; size: number; type: string }> {
+export async function saveUpload(file: File, area: Area = "studio"): Promise<{ key: string; name: string; size: number; type: string }> {
   const type = typeOf(file.name)!;
-  const key = `studio/${randomUUID()}/${safeName(file.name)}`;
+  const key = `${area}/${randomUUID()}/${safeName(file.name)}`;
   if (TOKEN) {
     await put(key, file, { access: "private", contentType: type, addRandomSuffix: false, token: TOKEN });
   } else {

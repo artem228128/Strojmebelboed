@@ -1,11 +1,12 @@
 import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { gunzipSync } from "node:zlib";
-import { cacheLife } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
 import { connection } from "next/server";
 import { getDict, type Dict, type Locale } from "@/i18n/dict";
 import { PRODUCTS, SECTIONS } from "./data";
 import type { Item } from "./types";
+import { withEdits } from "./edits";
 
 // Supplier catalogue imported by scripts/import-viyar.mjs. The live import file (data/, not in git)
 // wins locally; hosted builds use the packed copy in git (scripts/pack-catalog.mjs).
@@ -131,7 +132,14 @@ export async function getItems(lang: Locale, t: Dict["catalog"]) {
   await connection();
   const imported = await loadImported();
   if (!imported) return { items: demoItems(lang, t), source: "demo" as const };
-  return { items: await localize(imported, lang), source: "supplier" as const };
+  return { items: await withEdits(await localize(imported, lang), lang), source: "supplier" as const };
+}
+
+/** The supplier's products in the visitor's language, before admin edits: for the admin panel. */
+export async function getBaseItems(lang: Locale) {
+  await connection();
+  const imported = await loadImported();
+  return imported ? localize(imported, lang) : [];
 }
 
 /**
@@ -142,9 +150,10 @@ export async function getItems(lang: Locale, t: Dict["catalog"]) {
 export async function getSectionTree(lang: Locale) {
   "use cache";
   cacheLife("hours");
+  cacheTag("catalog");
   const t = getDict(lang).catalog;
   const imported = await loadImported();
-  const items = imported ? await localize(imported, lang) : demoItems(lang, t);
+  const items = imported ? await withEdits(await localize(imported, lang), lang) : demoItems(lang, t);
   return { sections: sectionsOf(items), total: items.length, source: imported ? ("supplier" as const) : ("demo" as const) };
 }
 

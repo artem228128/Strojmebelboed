@@ -1,10 +1,10 @@
 import Link from "next/link";
 import type { Dict, Locale } from "@/i18n/dict";
 
-export function StaffNav({ lang, t, active, admin }: { lang: Locale; t: Dict; active: "requests" | "users"; admin: boolean }) {
+export function StaffNav({ lang, t, active, admin }: { lang: Locale; t: Dict; active: "requests" | "users" | "catalog"; admin: boolean }) {
   const tabs = [
     { key: "requests", href: `/${lang}/staff`, label: t.staff.requests },
-    ...(admin ? [{ key: "users", href: `/${lang}/staff/users`, label: t.staff.users }] : []),
+    ...(admin ? [{ key: "catalog", href: `/${lang}/staff/catalog`, label: t.adm.catalog }, { key: "users", href: `/${lang}/staff/users`, label: t.staff.users }] : []),
   ];
   return (
     <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
