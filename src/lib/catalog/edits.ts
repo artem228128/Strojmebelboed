@@ -28,6 +28,9 @@ export const clearEdits = () => {
 };
 
 export async function loadEdits(): Promise<Map<string, EditRow>> {
+  // The build prerenders the catalogue from the supplier's data alone: no database calls during a
+  // build. Edits apply from the first request on (the section tree refreshes on its next save or hour).
+  if (process.env.NEXT_PHASE === "phase-production-build") return new Map();
   if (cache && Date.now() - cache.at < TTL) return cache.rows;
   const rows = await db
     .all<{ sku: string; data: string; is_new: number; hidden: number; updated_at: string }>("SELECT sku, data, is_new, hidden, updated_at FROM catalog_edits")

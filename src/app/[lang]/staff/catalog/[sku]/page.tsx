@@ -13,6 +13,11 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
   return { title: getDict((await params).lang).adm.catalog, robots: { index: false } };
 }
 
+// A placeholder so the static shell can be prerendered; real codes render at request time.
+export async function generateStaticParams() {
+  return [{ sku: "_" }];
+}
+
 type Params = Promise<{ lang: string; sku: string }>;
 type SP = Promise<{ saved?: string }>;
 
