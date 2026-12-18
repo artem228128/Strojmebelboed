@@ -1,8 +1,9 @@
 import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { gunzipSync } from "node:zlib";
+import { cacheLife } from "next/cache";
 import { connection } from "next/server";
-import type { Dict, Locale } from "@/i18n/dict";
+import { getDict, type Dict, type Locale } from "@/i18n/dict";
 import { PRODUCTS, SECTIONS } from "./data";
 import type { Item } from "./types";
 
@@ -131,6 +132,20 @@ export async function getItems(lang: Locale, t: Dict["catalog"]) {
   const imported = await loadImported();
   if (!imported) return { items: demoItems(lang, t), source: "demo" as const };
   return { items: await localize(imported, lang), source: "supplier" as const };
+}
+
+/**
+ * The section tree for the catalogue index and the header menu. The catalogue only changes with a
+ * deploy (or an import run locally), so the tree is cached for an hour instead of being rebuilt,
+ * with the whole catalogue translated, on every visit.
+ */
+export async function getSectionTree(lang: Locale) {
+  "use cache";
+  cacheLife("hours");
+  const t = getDict(lang).catalog;
+  const imported = await loadImported();
+  const items = imported ? await localize(imported, lang) : demoItems(lang, t);
+  return { sections: sectionsOf(items), total: items.length, source: imported ? ("supplier" as const) : ("demo" as const) };
 }
 
 export interface SectionInfo { id: string; name: string; count: number; image?: string; sample?: Item; subs: { id: string; name: string; count: number }[] }

@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useCallback } from "react";
 import { LOCALES, LOCALE_NAMES, type Dict, type Locale } from "@/i18n/dict";
 import { CartLink } from "./catalog/CartLink";
 import { LoadImg } from "./catalog/LoadImg";
@@ -18,7 +18,8 @@ export function Header({ lang, t, h, cartLabel, auth }: { lang: Locale; t: Dict[
   const router = useRouter();
   const [menu, setMenu] = useState(false);
   const [mega, setMega] = useState(false);
-  const [sections, setSections] = useState<Sec[] | null>(null);
+  const [tree, setTree] = useState<{ lang: Locale; sections: Sec[] } | null>(null);
+  const sections = tree?.lang === lang ? tree.sections : null;
   const [active, setActive] = useState(0);
   const megaRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -27,13 +28,34 @@ export function Header({ lang, t, h, cartLabel, auth }: { lang: Locale; t: Dict[
   }, [pathname]);
   const rest = pathname.split("/").slice(2).join("/");
 
-  useEffect(() => {
-    if (!mega || sections) return;
+  // The catalogue tree is loaded ahead of the first click: from this tab's storage at once, else
+  // fetched once the page is idle (or the pointer nears the button), so the menu opens with no wait.
+  const loading = useRef<string | null>(null);
+  const loadSections = useCallback(() => {
+    if (loading.current === lang) return;
+    loading.current = lang;
+    const key = `mega-sections:${lang}`;
+    const done = (list: Sec[]) => setTree({ lang, sections: list });
+    let saved: Sec[] | null = null;
+    try { saved = JSON.parse(sessionStorage.getItem(key) ?? "null"); } catch {}
+    if (saved) return void Promise.resolve(saved).then(done);
     fetch(`/api/catalog/sections?lang=${lang}`)
       .then((r) => r.json())
-      .then((d) => setSections(d.sections))
-      .catch(() => setSections([]));
-  }, [mega, sections, lang]);
+      .then((d) => {
+        done(d.sections);
+        try { sessionStorage.setItem(key, JSON.stringify(d.sections)); } catch {}
+      })
+      .catch(() => { loading.current = null; done([]); });
+  }, [lang]);
+  useEffect(() => {
+    const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void };
+    if (w.requestIdleCallback) {
+      const id = w.requestIdleCallback(loadSections, { timeout: 2500 });
+      return () => w.cancelIdleCallback?.(id);
+    }
+    const id = setTimeout(loadSections, 800);
+    return () => clearTimeout(id);
+  }, [loadSections]);
 
   useEffect(() => {
     if (!mega) return;
@@ -98,7 +120,9 @@ export function Header({ lang, t, h, cartLabel, auth }: { lang: Locale; t: Dict[
             </Link>
             <button
               type="button"
-              onClick={() => setMega(!mega)}
+              onClick={() => { loadSections(); setMega(!mega); }}
+              onPointerEnter={loadSections}
+              onFocus={loadSections}
               aria-expanded={mega}
               aria-controls="mega"
               className="ml-2 hidden h-11 shrink-0 items-center gap-2 rounded-full bg-white px-4 text-sm font-medium text-ink transition-colors hover:bg-[#e9e9e6] md:inline-flex"

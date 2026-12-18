@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SectionsSkeleton } from "@/components/catalog/Skeletons";
-import { connection } from "next/server";
 import { Suspense } from "react";
 import { ItemImage } from "@/components/catalog/ItemImage";
 import { getDict, isLocale, type Locale } from "@/i18n/dict";
-import { getItems, sectionsOf } from "@/lib/catalog/source";
+import { getSectionTree } from "@/lib/catalog/source";
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
   return { title: getDict((await params).lang).catalog.title };
@@ -36,14 +35,12 @@ export default async function Page({ params }: { params: Promise<{ lang: string 
 }
 
 async function Sections({ lang }: { lang: Locale }) {
-  await connection();
   const t = getDict(lang).catalog;
-  const { items, source } = await getItems(lang, t);
-  const sections = sectionsOf(items);
+  const { sections, total, source } = await getSectionTree(lang);
   const num = new Intl.NumberFormat(lang);
   return (
     <>
-      <p className="tnum mt-6 text-sm text-muted sm:mt-10">{t.count.replace("{n}", num.format(items.length))}</p>
+      <p className="tnum mt-6 text-sm text-muted sm:mt-10">{t.count.replace("{n}", num.format(total))}</p>
       <ul className="mt-3 grid grid-cols-2 gap-2.5 sm:mt-4 sm:gap-3 lg:grid-cols-3">
         {sections.map((s, i) => (
           <li key={s.id} className={`group relative flex flex-col overflow-hidden rounded-[var(--radius-md)] bg-white ${i < 2 ? "lg:col-span-1" : ""}`}>
