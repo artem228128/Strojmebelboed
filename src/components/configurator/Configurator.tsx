@@ -123,8 +123,8 @@ export function Configurator({ lang, t, preset, initial, decor, project, materia
 
   return (
     <div className="wrap py-8">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
+      <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
           <h1 className="mr-3 display w-full text-4xl sm:w-auto">{t.cfg.title}</h1>
           {(Object.keys(PRESETS) as (keyof typeof t.cfg.presets)[]).map((k) => (
             <button key={k} onClick={() => s.replace(PRESETS[k])} className={`chip ${c.type === k ? "!border-ink !bg-ink !text-white" : ""}`}>
@@ -132,10 +132,10 @@ export function Configurator({ lang, t, preset, initial, decor, project, materia
             </button>
           ))}
         </div>
-        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap">
+        <div className="flex flex-wrap justify-end gap-2 self-end lg:shrink-0 lg:self-start">
           <button onClick={save} className="btn-ghost">{savedFlash ? `✓ ${savedFlash === "cloud" ? t.acc.savedCloud : t.cfg.saved}` : t.cfg.save}</button>
           <button onClick={exportJson} className="btn-ghost">{t.cfg.exportJson}</button>
-          <button onClick={() => setSendOpen(true)} className="btn-primary col-span-2">{t.cfg.send}</button>
+          <button onClick={() => setSendOpen(true)} className="btn-primary">{t.cfg.send}</button>
         </div>
       </div>
 
