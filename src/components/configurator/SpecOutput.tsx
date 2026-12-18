@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { sheetsOf, shoppingList } from "@/lib/configurator/engine";
 import type { MaterialSet } from "@/lib/configurator/materials";
 import { KERF, TRIM } from "@/lib/configurator/nesting";
+import { partName } from "@/lib/configurator/partName";
 import type { Config, HardwareItem, Part } from "@/lib/configurator/types";
 import { useCart, useCartUI } from "@/lib/catalog/cart";
 import type { Dict } from "@/i18n/dict";
@@ -36,7 +37,7 @@ export function SpecOutput({ c, m, P, H, t, lang, unit }: { c: Config; m: Materi
     const rows = [["#", "part", "material", "sku", "length_mm", "width_mm", "thickness_mm", "qty", "edge_long_sides", "edge_short_sides", "grain"]];
     P.forEach((p, i) => {
       const b = m.boards.find((x) => x.sku === p.material);
-      rows.push([String(i + 1), p.name, p.material === "hdf" ? m.hdf.name : (b?.name ?? p.material), p.material === "hdf" ? (m.hdf.sku ?? "") : p.material, String(Math.round(p.length)), String(Math.round(p.width)), String(p.thickness), String(p.qty), String(p.edgeL), String(p.edgeW), b && b.group !== "uni" ? "length" : "any"]);
+      rows.push([String(i + 1), partName(p.name, t), p.material === "hdf" ? m.hdf.name : (b?.name ?? p.material), p.material === "hdf" ? (m.hdf.sku ?? "") : p.material, String(Math.round(p.length)), String(Math.round(p.width)), String(p.thickness), String(p.qty), String(p.edgeL), String(p.edgeW), b && b.group !== "uni" ? "length" : "any"]);
     });
     const body = rows.map((r) => r.map((v) => (/[",;\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v)).join(";")).join("\n");
     const a = document.createElement("a");
@@ -88,7 +89,7 @@ export function SpecOutput({ c, m, P, H, t, lang, unit }: { c: Config; m: Materi
                 {P.map((p, i) => (
                   <tr key={i} className="border-t border-line">
                     <td className="py-1.5 text-muted">{i + 1}</td>
-                    <td>{p.name}</td>
+                    <td>{partName(p.name, t)}</td>
                     <td className="max-w-[160px] truncate text-muted">{label(p)}</td>
                     <td className="tnum">{Math.round(p.length)} × {Math.round(p.width)} × {p.thickness}</td>
                     <td className="text-center"><Edges p={p} /></td>

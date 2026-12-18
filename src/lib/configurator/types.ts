@@ -1,6 +1,6 @@
 export type FurnitureType = "wardrobe" | "sideboard" | "bookcase" | "tvunit" | "shoe" | "hallway" | "wallcab" | "wallshelf" | "kitchen";
 export type DoorType = "hinged" | "sliding" | "none";
-export type FillType = "shelves" | "rod" | "rod_shelf" | "drawers" | "drawers_shelves" | "open" | "sink" | "oven";
+export type FillType = "shelves" | "rod" | "rod_shelf" | "drawers" | "drawers_shelves" | "open" | "sink" | "oven" | "tall_oven" | "tall_fridge";
 export type HandleType = "bar" | "knob" | "gola" | "push";
 
 export interface Section {
@@ -25,6 +25,8 @@ export interface Config {
   upper?: boolean;
   /** Corner kitchen: a second run of units along the side wall. length runs from the back wall, corner included. */
   wing?: { side: "left" | "right"; length: number; sections: Section[] };
+  /** U-shaped kitchen: a second side run along the opposite wall (wing is then the left one). */
+  wing2?: { length: number; sections: Section[] };
   /** Chosen catalogue product per hardware slot (for runners: the product line). Empty: the default. */
   hw?: Partial<Record<string, string>>;
 }

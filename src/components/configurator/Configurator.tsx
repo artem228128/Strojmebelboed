@@ -1,7 +1,8 @@
 "use client";
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
-import { FILLS, KITCHEN_FILLS, LIMITS, PRESETS, cornerIndex, hardware, isWall, parts, pick, quote, validate } from "@/lib/configurator/engine";
+import { partName } from "@/lib/configurator/partName";
+import { FILLS, FIXED_FILLS, KITCHEN_FILLS, LIMITS, PRESETS, cornerIndexes, hardware, isWall, parts, pick, quote, validate } from "@/lib/configurator/engine";
 import { boardById, type MaterialSet, type Slot } from "@/lib/configurator/materials";
 import { useMe } from "@/components/auth/useMe";
 import { useConfigurator, useHydrated } from "@/lib/configurator/store";
@@ -47,10 +48,24 @@ export function Configurator({ lang, t, preset, initial, decor, project, materia
   const s = useConfigurator();
   const c = s.config;
   const kitchen = c.type === "kitchen";
-  const corner = cornerIndex(c);
+  const corners = cornerIndexes(c);
   const wing = kitchen ? c.wing : undefined;
-  const setWing = (w: Partial<NonNullable<Config["wing"]>> | null) =>
-    s.set({ wing: w === null ? undefined : { side: "left", length: 1800, sections: [{ fill: "drawers", shelves: 0, drawers: 3 }, { fill: "shelves", shelves: 1, drawers: 0 }], ...c.wing, ...w } });
+  const wing2 = wing ? c.wing2 : undefined;
+  const sideRun = (): NonNullable<Config["wing2"]> => ({ length: 1800, sections: [{ fill: "drawers", shelves: 0, drawers: 3 }, { fill: "shelves", shelves: 1, drawers: 0 }] });
+  const setWing = (w: Partial<NonNullable<Config["wing"]>>) => s.set({ wing: { side: "left", ...sideRun(), ...c.wing, ...w } });
+  const setWing2 = (w: Partial<NonNullable<Config["wing2"]>>) => s.set({ wing2: { ...sideRun(), ...c.wing2, ...w } });
+  const shape = !wing ? "straight" : wing2 ? "u" : wing.side;
+  const setShape = (v: string) => {
+    if (v === "straight") return s.set({ wing: undefined, wing2: undefined });
+    if (v !== "u") return s.set({ wing: { ...sideRun(), ...c.wing, side: v as "left" | "right" }, wing2: undefined });
+    // A U needs a unit at each end of the back wall for the two corners.
+    const sections = c.sections.length >= 2 ? c.sections : [...c.sections, { fill: "shelves" as const, shelves: 1, drawers: 0 }];
+    s.set({ sections, wing: { ...sideRun(), ...c.wing, side: "left" }, wing2: c.wing2 ?? sideRun() });
+  };
+  // The side runs with their own setters: one for an L, left and right for a U.
+  const sides = !wing ? [] : wing2
+    ? [{ key: "left", label: t.cfg.sideLeft, run: wing, set: setWing }, { key: "right", label: t.cfg.sideRight, run: wing2, set: setWing2 }]
+    : [{ key: wing.side, label: t.cfg.side, run: wing, set: setWing }];
   const mounted = useHydrated();
   const [tab, setTab] = useState<Tab>("size");
   const [doorsOpen, setDoorsOpen] = useState(false);
@@ -168,33 +183,29 @@ export function Configurator({ lang, t, preset, initial, decor, project, materia
                   <Slider key={k} label={t.cfg[k]} unit={t.cfg.mm} value={c[k]} min={kitchen && k === "depth" ? 500 : LIMITS[k][0]} max={kitchen && k === "depth" ? 650 : LIMITS[k][1]} step={10} onChange={(v) => s.set({ [k]: v } as Partial<Config>)} />
                 ))}
                 {kitchen && (
-                  <Choice
-                    label={t.cfg.shape}
-                    value={wing ? wing.side : "straight"}
-                    options={t.cfg.shapes}
-                    onChange={(v) => setWing(v === "straight" ? null : { side: v as "left" | "right" })}
-                  />
+                  <Choice label={t.cfg.shape} value={shape} options={t.cfg.shapes} onChange={setShape} />
                 )}
-                {wing && (
-                  <>
-                    <Slider label={t.cfg.sideLength} unit={t.cfg.mm} value={wing.length} min={1200} max={4000} step={10} onChange={(v) => setWing({ length: v })} />
+                {sides.map(({ key, label, run, set }) => (
+                  <div key={key} className="space-y-4">
+                    {sides.length > 1 && <div className="font-medium">{label}</div>}
+                    <Slider label={t.cfg.sideLength} unit={t.cfg.mm} value={run.length} min={1200} max={4000} step={10} onChange={(v) => set({ length: v })} />
                     <div>
                       <span className="label">{t.cfg.sideModules}</span>
                       <div className="flex items-center gap-3">
-                        <button className="btn-ghost px-3 py-1" onClick={() => setWing({ sections: wing.sections.slice(0, -1) })} disabled={wing.sections.length <= 1}>−</button>
-                        <span className="w-6 text-center">{wing.sections.length}</span>
-                        <button className="btn-ghost px-3 py-1" onClick={() => setWing({ sections: [...wing.sections, { fill: "shelves", shelves: 1, drawers: 0 }] })} disabled={wing.sections.length >= LIMITS.sections[1]}>+</button>
-                        <span className="text-xs text-muted">≈ {Math.round((wing.length - c.depth - (wing.sections.length + 1) * 18) / wing.sections.length)} {t.cfg.mm}</span>
+                        <button className="btn-ghost px-3 py-1" onClick={() => set({ sections: run.sections.slice(0, -1) })} disabled={run.sections.length <= 1}>−</button>
+                        <span className="w-6 text-center">{run.sections.length}</span>
+                        <button className="btn-ghost px-3 py-1" onClick={() => set({ sections: [...run.sections, { fill: "shelves", shelves: 1, drawers: 0 }] })} disabled={run.sections.length >= LIMITS.sections[1]}>+</button>
+                        <span className="text-xs text-muted">≈ {Math.round((run.length - c.depth - (run.sections.length + 1) * 18) / run.sections.length)} {t.cfg.mm}</span>
                       </div>
                     </div>
-                  </>
-                )}
+                  </div>
+                ))}
                 {kitchen && <Toggle label={t.cfg.upper} value={c.upper !== false} onChange={(v) => s.set({ upper: v })} />}
                 {kitchen && <p className="text-xs text-muted">{t.cfg.kitchenNote}</p>}
                 <div>
                   <span className="label">{t.cfg.sections}</span>
                   <div className="flex items-center gap-3">
-                    <button className="btn-ghost px-3 py-1" onClick={() => s.removeSection(c.sections.length - 1)} disabled={c.sections.length <= 1}>−</button>
+                    <button className="btn-ghost px-3 py-1" onClick={() => s.removeSection(c.sections.length - 1)} disabled={c.sections.length <= (wing2 ? 2 : 1)}>−</button>
                     <span className="w-6 text-center">{c.sections.length}</span>
                     <button className="btn-ghost px-3 py-1" onClick={s.addSection} disabled={c.sections.length >= LIMITS.sections[1]}>+</button>
                     <span className="text-xs text-muted">≈ {Math.round((c.width - (c.sections.length + 1) * 18) / c.sections.length)} {t.cfg.mm}</span>
@@ -207,11 +218,11 @@ export function Configurator({ lang, t, preset, initial, decor, project, materia
                 <div key={i} className="rounded-[var(--radius-sm)] border border-line p-3">
                   <div className="mb-2 flex items-center justify-between">
                     <span className="font-medium">{kitchen ? t.cfg.module : t.cfg.section} {i + 1}</span>
-                    {c.sections.length > 1 && (
+                    {c.sections.length > (wing2 ? 2 : 1) && (
                       <button onClick={() => s.removeSection(i)} className="text-xs text-muted hover:text-[#9c3b2b]">{t.cfg.remove}</button>
                     )}
                   </div>
-                  {i === corner ? (
+                  {corners.includes(i) ? (
                     <p className="text-xs text-muted">{t.cfg.cornerNote}</p>
                   ) : (
                   <select className="field" value={sec.fill} onChange={(e) => s.setSection(i, { fill: e.target.value as typeof sec.fill, drawers: e.target.value.startsWith("drawers") && !sec.drawers ? 3 : sec.drawers, shelves: sec.shelves || 3 })}>
@@ -220,9 +231,9 @@ export function Configurator({ lang, t, preset, initial, decor, project, materia
                     ))}
                   </select>
                   )}
-                  {i !== corner && (
+                  {!corners.includes(i) && (
                   <div className="mt-2 grid grid-cols-2 gap-2">
-                    {!["open", "rod", "drawers", "sink", "oven"].includes(sec.fill) && (
+                    {!FIXED_FILLS.includes(sec.fill) && (
                       <Counter label={t.cfg.shelves} value={sec.shelves} min={0} max={LIMITS.shelves[1]} onChange={(v) => s.setSection(i, { shelves: v })} />
                     )}
                     {sec.fill.startsWith("drawers") && <Counter label={t.cfg.drawers} value={sec.drawers} min={1} max={LIMITS.drawers[1]} onChange={(v) => s.setSection(i, { drawers: v })} />}
@@ -230,24 +241,29 @@ export function Configurator({ lang, t, preset, initial, decor, project, materia
                   )}
                 </div>
               ))}
-            {tab === "layout" && wing && <div className="pt-1 font-medium">{t.cfg.side}</div>}
             {tab === "layout" &&
-              wing?.sections.map((sec, i) => {
-                const put = (p: Partial<typeof sec>) => setWing({ sections: wing.sections.map((x, k) => (k === i ? { ...x, ...p } : x)) });
-                return (
-                  <div key={`w${i}`} className="rounded-[var(--radius-sm)] border border-line p-3">
-                    <div className="mb-2 font-medium">{t.cfg.module} {c.sections.length + i + 1}</div>
-                    <select className="field" value={sec.fill} onChange={(e) => put({ fill: e.target.value as typeof sec.fill, drawers: e.target.value.startsWith("drawers") && !sec.drawers ? 3 : sec.drawers, shelves: sec.shelves || 1 })}>
-                      {KITCHEN_FILLS.map((f) => (
-                        <option key={f} value={f}>{t.cfg.fills[f]}</option>
-                      ))}
-                    </select>
-                    <div className="mt-2 grid grid-cols-2 gap-2">
-                      {sec.fill === "shelves" && <Counter label={t.cfg.shelves} value={sec.shelves} min={0} max={LIMITS.shelves[1]} onChange={(v) => put({ shelves: v })} />}
-                      {sec.fill.startsWith("drawers") && <Counter label={t.cfg.drawers} value={sec.drawers} min={1} max={LIMITS.drawers[1]} onChange={(v) => put({ drawers: v })} />}
-                    </div>
-                  </div>
-                );
+              sides.map(({ key, label, run, set }, k) => {
+                const first = c.sections.length + sides.slice(0, k).reduce((a, x) => a + x.run.sections.length, 0);
+                return [
+                  <div key={`h${key}`} className="pt-1 font-medium">{label}</div>,
+                  ...run.sections.map((sec, i) => {
+                    const put = (p: Partial<typeof sec>) => set({ sections: run.sections.map((x, j) => (j === i ? { ...x, ...p } : x)) });
+                    return (
+                      <div key={`${key}${i}`} className="rounded-[var(--radius-sm)] border border-line p-3">
+                        <div className="mb-2 font-medium">{t.cfg.module} {first + i + 1}</div>
+                        <select className="field" value={sec.fill} onChange={(e) => put({ fill: e.target.value as typeof sec.fill, drawers: e.target.value.startsWith("drawers") && !sec.drawers ? 3 : sec.drawers, shelves: sec.shelves || 1 })}>
+                          {KITCHEN_FILLS.map((f) => (
+                            <option key={f} value={f}>{t.cfg.fills[f]}</option>
+                          ))}
+                        </select>
+                        <div className="mt-2 grid grid-cols-2 gap-2">
+                          {sec.fill === "shelves" && <Counter label={t.cfg.shelves} value={sec.shelves} min={0} max={LIMITS.shelves[1]} onChange={(v) => put({ shelves: v })} />}
+                          {sec.fill.startsWith("drawers") && <Counter label={t.cfg.drawers} value={sec.drawers} min={1} max={LIMITS.drawers[1]} onChange={(v) => put({ drawers: v })} />}
+                        </div>
+                      </div>
+                    );
+                  }),
+                ];
               })}
             {tab === "fronts" && (
               <>
@@ -286,7 +302,7 @@ export function Configurator({ lang, t, preset, initial, decor, project, materia
                 {issues.map((i, k) => (
                   <li key={k} className={`rounded-[var(--radius-sm)] px-3 py-2 ${i.level === "error" ? "bg-[#f6e6e1] text-[#8a3324]" : "bg-[#f5ebdc] text-[#7d4a17]"}`}>
                     {i.level === "error" ? "✕ " : "! "}
-                    {fmt(t.issues[i.code as keyof typeof t.issues] ?? i.code, i.params)}
+                    {fmt(t.issues[i.code as keyof typeof t.issues] ?? i.code, i.params?.part ? { ...i.params, part: partName(String(i.params.part), t.cfg) } : i.params)}
                   </li>
                 ))}
               </ul>
