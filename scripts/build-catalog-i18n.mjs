@@ -31,6 +31,13 @@ for (const line of readFileSync(`${SRC}/phrases.tsv`, "utf8").split("\n").slice(
   if (c.length !== 4) throw new Error(`phrases.tsv: ${line}`);
   words[c[0].toLowerCase()] = ["", c[1], c[2], c[3]];
 }
+// Russian forms of phrases whose words do not agree when translated one by one ("холодне світло").
+for (const line of readFileSync(`${SRC}/phrases-ru.tsv`, "utf8").split("\n").slice(1)) {
+  if (!line.trim()) continue;
+  const [uk, ru] = line.split("|").map((x) => x.trim());
+  const k = uk.toLowerCase();
+  words[k] = words[k] ? [ru, ...words[k].slice(1)] : [ru, "", "", ""];
+}
 const json = { cats: asObj(table("cats.tsv")), keys: asObj(table("keys.tsv")), words };
 writeFileSync("catalog/i18n.json", JSON.stringify(json));
 console.log(`catalog/i18n.json: ${Object.keys(json.cats).length} sections, ${Object.keys(json.keys).length} spec names, ${Object.keys(words).length} words`);
