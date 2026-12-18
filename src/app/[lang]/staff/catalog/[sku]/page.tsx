@@ -5,6 +5,7 @@ import { NoAccess, StaffNav } from "@/components/staff/StaffNav";
 import { ProductForm, type ProductInit } from "@/components/staff/ProductForm";
 import { LOCALES, getDict, isLocale, type Dict, type Locale } from "@/i18n/dict";
 import { loadEdits } from "@/lib/catalog/edits";
+import { translatorFor } from "@/lib/catalog/i18n";
 import { getBaseItems, sectionsOf } from "@/lib/catalog/source";
 import { currentUser } from "@/lib/server/auth";
 import { removeEdit } from "@/lib/server/catalog-actions";
@@ -66,7 +67,8 @@ async function Editor({ lang, t, params, searchParams }: { lang: Locale; t: Dict
       );
     }
     const autoNames: ProductInit["autoNames"] = {};
-    for (const l of LOCALES) autoNames[l] = (await getBaseItems(l)).find((x) => x.sku === sku)?.name;
+    // Only this product is translated for the hints, not the whole catalogue in every language.
+    for (const l of LOCALES) autoNames[l] = l === lang ? it.name : (await translatorFor(l))(it.original ?? it.name);
     const e = edit?.data ?? {};
     title = e.names?.[lang] || it.name;
     supplierPrice = it.price.toLocaleString(lang, { style: "currency", currency: "EUR" });
