@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import * as THREE from "three";
 import { decorById } from "@/lib/configurator/catalog";
 import type { Board } from "@/lib/configurator/materials";
-import { BACK_T, T, layout } from "@/lib/configurator/engine";
+import { BACK_T, T, layout, WALL_MOUNT } from "@/lib/configurator/engine";
 import type { Config } from "@/lib/configurator/types";
 
 const S = 1 / 1000; // mm → m
@@ -114,7 +114,7 @@ const dark = new THREE.MeshStandardMaterial({ color: "#2b2b2b", metalness: 0.4, 
 const backMat = new THREE.MeshStandardMaterial({ color: "#d9d3c8", roughness: 0.9 });
 const ledMat = new THREE.MeshStandardMaterial({ color: "#fff6dc", emissive: "#ffe9b0", emissiveIntensity: 2 });
 
-function Furniture({ c, doorsOpen, dims, looks }: { c: Config; doorsOpen: boolean; dims: boolean; looks?: { body: Look; front: Look } }) {
+function Furniture({ c, doorsOpen, looks }: { c: Config; doorsOpen: boolean; looks?: { body: Look; front: Look } }) {
   const L = useMemo(() => layout(c), [c]);
   const body = useDecorMaterial(looks?.body ?? demoLook(c.bodyDecor));
   const front = useDecorMaterial(looks?.front ?? demoLook(c.frontDecor));
@@ -129,10 +129,10 @@ function Furniture({ c, doorsOpen, dims, looks }: { c: Config; doorsOpen: boolea
   const innerD = c.doors === "sliding" ? D - 100 : D;
   const y0 = L.plinthH;
   const n = c.sections.length;
-  const handleY = c.type === "wardrobe" ? Math.min(1050, y0 + L.carcassH / 2) : y0 + L.carcassH - 70;
+  const handleY = c.type === "wardrobe" || c.type === "hallway" ? Math.min(1050, y0 + L.carcassH / 2) : y0 + L.carcassH - 70;
 
   return (
-    <group position={[(-c.width / 2) * S, 0, (-c.depth / 2) * S]}>
+    <group position={[(-c.width / 2) * S, (WALL_MOUNT[c.type] ?? 0) * S, (-c.depth / 2) * S]}>
       {c.plinth && <Box w={c.width - 20} h={L.plinthH - 10} d={T} x={c.width / 2} y={(L.plinthH - 10) / 2} z={c.depth - 60} m={body} />}
       <Box w={c.width} h={L.carcassH} d={BACK_T} x={c.width / 2} y={y0 + L.carcassH / 2} z={BACK_T / 2} m={backMat} />
       {Array.from({ length: n + 1 }).map((_, i) => {
@@ -187,8 +187,14 @@ function Furniture({ c, doorsOpen, dims, looks }: { c: Config; doorsOpen: boolea
         );
       })}
       {c.handle === "gola" && c.doors === "hinged" && <Box w={c.width} h={20} d={6} x={c.width / 2} y={y0 + L.carcassH - 10} z={c.depth + T} m={dark} />}
-      {dims && (
-        <>
+    </group>
+  );
+}
+
+/** Size labels, kept outside the re-fitted model so switching types does not tear them down mid-render. */
+function Dims({ c }: { c: Config }) {
+  return (
+    <group position={[(-c.width / 2) * S, (WALL_MOUNT[c.type] ?? 0) * S, (-c.depth / 2) * S]}>
           <Html position={[(c.width / 2) * S, (c.height + 80) * S, c.depth * S]} center className="pointer-events-none whitespace-nowrap rounded bg-ink/80 px-2 py-0.5 text-[11px] text-paper">
             {c.width} mm
           </Html>
@@ -198,8 +204,6 @@ function Furniture({ c, doorsOpen, dims, looks }: { c: Config; doorsOpen: boolea
           <Html position={[(c.width + 40) * S, 20 * S, (c.depth / 2) * S]} center className="pointer-events-none whitespace-nowrap rounded bg-ink/80 px-2 py-0.5 text-[11px] text-paper">
             {c.depth} mm
           </Html>
-        </>
-      )}
     </group>
   );
 }
@@ -220,6 +224,7 @@ function useReducedMotion() {
 export function Viewer({ config, looks, doorsOpen = false, autoRotate = false, dims = true, interactive = true, ground = "#efe9e0", margin = 1.25, zoom = true }: { config: Config; looks?: { body: Look; front: Look }; doorsOpen?: boolean; autoRotate?: boolean; dims?: boolean; interactive?: boolean; ground?: string; margin?: number; zoom?: boolean }) {
   const reduced = useReducedMotion();
   const span = Math.max(config.width, config.height) * S;
+  const mount = WALL_MOUNT[config.type] ?? 0;
   return (
     <Canvas shadows dpr={[1, 2]} camera={{ position: [span * 0.55, span * 0.55, span * 1.45], fov: 38 }} gl={{ preserveDrawingBuffer: true }}>
       <color attach="background" args={[ground]} />
@@ -227,14 +232,21 @@ export function Viewer({ config, looks, doorsOpen = false, autoRotate = false, d
       <directionalLight position={[3, 5, 4]} intensity={1.6} castShadow shadow-mapSize={[2048, 2048]} shadow-camera-left={-4} shadow-camera-right={4} shadow-camera-top={4} shadow-camera-bottom={-1} />
       <directionalLight position={[-4, 2, 3]} intensity={0.5} />
       <Bounds key={`${config.type}-${config.sections.length}`} fit clip observe margin={margin} maxDuration={0.6}>
-        <Furniture c={config} doorsOpen={doorsOpen} dims={dims} looks={looks} />
+        <Furniture c={config} doorsOpen={doorsOpen} looks={looks} />
       </Bounds>
+      {dims && <Dims c={config} />}
       <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <planeGeometry args={[30, 30]} />
         <shadowMaterial opacity={0.12} />
       </mesh>
       <ContactShadows position={[0, 0.001, 0]} opacity={0.45} scale={10} blur={2.4} far={3} />
-      <OrbitControls makeDefault enabled={interactive} autoRotate={autoRotate && !reduced} autoRotateSpeed={0.6} target={[0, (config.height / 2) * S, 0]} minDistance={0.8} maxDistance={10} maxPolarAngle={Math.PI / 2 - 0.02} enablePan={interactive} enableZoom={interactive && zoom} />
+      {mount > 0 && (
+        <mesh position={[0, (mount + config.height / 2) * S, (-config.depth / 2 - 1) * S]} receiveShadow>
+          <planeGeometry args={[(config.width + 1600) * S, (config.height + 1400) * S]} />
+          <meshStandardMaterial color={ground} roughness={1} />
+        </mesh>
+      )}
+      <OrbitControls makeDefault enabled={interactive} autoRotate={autoRotate && !reduced} autoRotateSpeed={0.6} target={[0, (mount + config.height / 2) * S, 0]} minDistance={0.8} maxDistance={10} maxPolarAngle={Math.PI / 2 - 0.02} enablePan={interactive} enableZoom={interactive && zoom} />
     </Canvas>
   );
 }

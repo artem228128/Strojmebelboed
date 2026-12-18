@@ -1,7 +1,7 @@
 "use client";
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
-import { FILLS, LIMITS, PRESETS, hardware, parts, quote, validate } from "@/lib/configurator/engine";
+import { FILLS, LIMITS, PRESETS, hardware, isWall, parts, quote, validate } from "@/lib/configurator/engine";
 import { boardById, type MaterialSet, type Slot } from "@/lib/configurator/materials";
 import { useMe } from "@/components/auth/useMe";
 import { useConfigurator, useHydrated } from "@/lib/configurator/store";
@@ -197,7 +197,7 @@ export function Configurator({ lang, t, preset, initial, decor, project, materia
             )}
             {tab === "extras" && (
               <>
-                <Toggle label={t.cfg.plinth} value={c.plinth} onChange={(v) => s.set({ plinth: v })} />
+                {!isWall(c) && <Toggle label={t.cfg.plinth} value={c.plinth} onChange={(v) => s.set({ plinth: v })} />}
                 <Toggle label={t.cfg.lighting} value={c.lighting} onChange={(v) => s.set({ lighting: v })} />
               </>
             )}

@@ -1,4 +1,4 @@
-export type FurnitureType = "wardrobe" | "sideboard" | "bookcase";
+export type FurnitureType = "wardrobe" | "sideboard" | "bookcase" | "tvunit" | "shoe" | "hallway" | "wallcab" | "wallshelf";
 export type DoorType = "hinged" | "sliding" | "none";
 export type FillType = "shelves" | "rod" | "rod_shelf" | "drawers" | "drawers_shelves" | "open";
 export type HandleType = "bar" | "knob" | "gola" | "push";

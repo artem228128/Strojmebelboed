@@ -178,6 +178,8 @@ const SLOTS = {
   push: { cats: ["Push Open (Механізми виштовхування)"], inc: /^Механізм P2O|виштовхувач/i, exc: /заглуш|кріплен|адаптер|планка/i },
   track: { cats: ["Направляючий профіль", "Горизонтальний профіль"], inc: /напрямн|направляюч/i, exc: /заглуш/i },
   rollers: { cats: ["Фурнітура для розсувної системи"], inc: /комплект\s*роликів/i, exc: /скл/i },
+  // Pairs of concealed hangers for wall cabinets (one pair per metre of width).
+  hanger: { cats: ["Навіс меблевий"], inc: /(к-т|комплект).*навіс|навіс.*пар/i, exc: /скл|заглуш|планка\s*монтаж/i },
 };
 const lengthMm = (name) => {
   const m = name.match(/L\s*=?\s*(\d+(?:[.,]\d+)?)\s*(мм|mm|м|m)?(?![a-zа-яі])/i) ?? name.match(/(\d+(?:[.,]\d+)?)\s*(м|m)(?![a-zа-яі.])/i);

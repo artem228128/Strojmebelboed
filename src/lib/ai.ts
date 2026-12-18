@@ -74,7 +74,12 @@ export function quickParse(text: string, current?: Config): { config: Config; ex
   const base: Config = { ...(current ?? DEFAULT_CONFIG) };
   const has = (...words: string[]) => words.some((w) => s.includes(w));
 
-  if (has("комод", "тумб", "dressoir", "aparador", "sideboard", "commode")) Object.assign(base, PRESETS.sideboard);
+  if (has("тв-", "тв ", "телевиз", "tv-", "tv ", "tv-meubel", "mueble de tv")) Object.assign(base, PRESETS.tvunit);
+  else if (has("обув", "schoen", "zapat", "shoe")) Object.assign(base, PRESETS.shoe);
+  else if (has("прихож", "передпок", "hal ", "halkast", "recibidor", "hallway")) Object.assign(base, PRESETS.hallway);
+  else if (has("навесн", "навісн", "hangkast", "de pared", "wall cabinet")) Object.assign(base, PRESETS.wallcab);
+  else if (has("навесная полка", "навісна полиця", "настенная полка", "полка на стену", "wandplank", "estante de pared", "wall shelf")) Object.assign(base, PRESETS.wallshelf);
+  else if (has("комод", "тумб", "dressoir", "aparador", "sideboard", "commode")) Object.assign(base, PRESETS.sideboard);
   else if (has("стеллаж", "книж", "boekenkast", "librer", "bookcase", "shelving", "estanter")) Object.assign(base, PRESETS.bookcase);
   else if (has("шкаф", "гардероб", "kast", "armario", "wardrobe", "closet")) Object.assign(base, PRESETS.wardrobe);
 

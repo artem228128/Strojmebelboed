@@ -1,7 +1,7 @@
 import { PRICING } from "./catalog";
 import { DEMO_SET, SLOTS, boardById, resolveBoardId, runnerFamily, type Board, type HwOption, type MaterialSet, type Slot } from "./materials";
 import { nest, type Sheet } from "./nesting";
-import type { Config, FillType, HardwareItem, Issue, Part, Quote, Section } from "./types";
+import type { Config, FillType, FurnitureType, HardwareItem, Issue, Part, Quote, Section } from "./types";
 
 export const T = 18; // board thickness, mm
 export const BACK_T = 4; // HDF back panel
@@ -40,6 +40,10 @@ export const DEFAULT_CONFIG: Config = {
   lighting: true,
 };
 
+/** Units hung on the wall: no plinth, hangers instead of legs, shown at this height above the floor (mm). */
+export const WALL_MOUNT: Partial<Record<FurnitureType, number>> = { wallcab: 1450, wallshelf: 1300 };
+export const isWall = (c: Pick<Config, "type">) => c.type in WALL_MOUNT;
+
 export const PRESETS: Record<string, Config> = {
   wardrobe: DEFAULT_CONFIG,
   sideboard: {
@@ -74,6 +78,31 @@ export const PRESETS: Record<string, Config> = {
     handle: "push",
     plinth: true,
     lighting: true,
+  },
+  tvunit: {
+    type: "tvunit", width: 2000, height: 500, depth: 420,
+    sections: [{ fill: "open", shelves: 0, drawers: 0 }, { fill: "drawers", shelves: 0, drawers: 2 }, { fill: "drawers", shelves: 0, drawers: 2 }, { fill: "open", shelves: 0, drawers: 0 }],
+    doors: "none", bodyDecor: "white-w980", frontDecor: "oak-halifax", handle: "gola", plinth: false, lighting: true,
+  },
+  shoe: {
+    type: "shoe", width: 1000, height: 1000, depth: 350,
+    sections: [{ fill: "shelves", shelves: 3, drawers: 0 }, { fill: "shelves", shelves: 3, drawers: 0 }],
+    doors: "hinged", bodyDecor: "white-w980", frontDecor: "oak-halifax", handle: "bar", plinth: true, lighting: false,
+  },
+  hallway: {
+    type: "hallway", width: 1600, height: 2300, depth: 550,
+    sections: [{ fill: "rod_shelf", shelves: 1, drawers: 0 }, { fill: "drawers_shelves", shelves: 4, drawers: 2 }],
+    doors: "none", bodyDecor: "white-w980", frontDecor: "oak-halifax", handle: "bar", plinth: true, lighting: true,
+  },
+  wallcab: {
+    type: "wallcab", width: 1200, height: 700, depth: 320,
+    sections: [{ fill: "shelves", shelves: 1, drawers: 0 }, { fill: "shelves", shelves: 1, drawers: 0 }],
+    doors: "hinged", bodyDecor: "white-w980", frontDecor: "oak-halifax", handle: "push", plinth: false, lighting: true,
+  },
+  wallshelf: {
+    type: "wallshelf", width: 1200, height: 400, depth: 300,
+    sections: [{ fill: "open", shelves: 0, drawers: 0 }, { fill: "open", shelves: 0, drawers: 0 }, { fill: "open", shelves: 0, drawers: 0 }],
+    doors: "none", bodyDecor: "oak-halifax", frontDecor: "oak-halifax", handle: "push", plinth: false, lighting: false,
   },
 };
 
@@ -121,7 +150,7 @@ export function normalizeConfig(c: Partial<Config>, m: MaterialSet = DEMO_SET): 
     bodyDecor: board(c.bodyDecor, "body", def.body.sku, base.bodyDecor),
     frontDecor: board(c.frontDecor, "front", def.front.sku, base.frontDecor),
     handle: c.handle && ["bar", "knob", "gola", "push"].includes(c.handle) ? c.handle : base.handle,
-    plinth: c.plinth ?? base.plinth,
+    plinth: c.type && c.type in WALL_MOUNT ? false : (c.plinth ?? base.plinth),
     lighting: c.lighting ?? base.lighting,
     hw,
   };
@@ -254,7 +283,7 @@ export function validate(c: Config, m: MaterialSet = DEMO_SET): Issue[] {
     if (c.handle === "gola") err("golaSliding");
   }
   if (c.doors === "hinged" && L.carcassH > 2400) warn("tallDoor");
-  if (c.type === "wardrobe" && c.depth < 450) warn("shallowWardrobe");
+  if ((c.type === "wardrobe" || c.type === "hallway") && c.depth < 450) warn("shallowWardrobe");
   if (c.height / c.depth > 6 && c.height > 1800) warn("wallFixing");
   const P = parts(c, m);
   for (const s of sheetsOf(c, m, P))
@@ -381,6 +410,7 @@ export function hardware(c: Config, m: MaterialSet = DEMO_SET): HardwareItem[] {
   each("pin", 4 * L.sections.reduce((a, s) => a + s.shelves.length, 0));
   each("screw", 4 * parts(c, m).reduce((a, p) => a + (p.material === "hdf" ? 0 : p.qty), 0));
   if (c.plinth) each("leg", (Math.ceil(c.width / 600) + 1) * 2);
+  if (isWall(c)) each("hanger", Math.max(1, Math.ceil(c.width / 1000)));
   if (c.lighting) {
     const metres = L.sections.reduce((a, s) => a + (s.width - 60) / 1000, 0);
     run("ledStrip", metres);
