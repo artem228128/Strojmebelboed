@@ -165,7 +165,7 @@ export function Header({ lang, t, h, cartLabel, auth }: { lang: Locale; t: Dict[
                 {me && <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-[#2f8f46] ring-2 ring-walnut" aria-hidden />}
               </Link>
               <CartLink lang={lang} label={cartLabel} />
-              <button type="button" className="grid h-11 w-11 place-items-center rounded-full hover:bg-white/10 xl:hidden" onClick={() => setMenu(!menu)} aria-label="Menu" aria-expanded={menu} aria-controls="mobile-nav">
+              <button type="button" className="mr-1.5 grid h-11 w-11 place-items-center rounded-full hover:bg-white/10 xl:hidden" onClick={() => setMenu(!menu)} aria-label="Menu" aria-expanded={menu} aria-controls="mobile-nav">
                 <svg width="20" height="20" viewBox="0 0 22 22" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden>
                   {menu ? <path d="M5 5l12 12M17 5L5 17" /> : <path d="M3 8h16M3 14h16" />}
                 </svg>
