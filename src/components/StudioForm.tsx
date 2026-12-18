@@ -49,7 +49,11 @@ export function StudioForm({ t }: { t: Dict }) {
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!last) return next(); // Enter in a field moves on instead of sending
+    // Only the send button sends. Enter in a field moves on (or does nothing on the last step), so the
+    // person always sees their contact details before the request goes out.
+    const submitter = (e.nativeEvent as SubmitEvent).submitter;
+    if (!last) return next();
+    if (submitter?.getAttribute("data-send") !== "1") return;
     if (!stepValid()) return;
     setState("sending");
     try {
@@ -135,11 +139,13 @@ export function StudioForm({ t }: { t: Dict }) {
           <span />
         )}
         {step === 0 ? (
-          room && <button type="button" onClick={() => go(1)} className="btn-primary">{s.next} →</button>
+          room && <button key="first" type="button" onClick={() => go(1)} className="btn-primary">{s.next} →</button>
         ) : last ? (
-          <button disabled={state === "sending"} className="btn-primary btn-lg">{state === "sending" ? "…" : s.submit}</button>
+          // Its own key: React must not turn the "Next" button into this one in the middle of a click,
+          // or that click would send the form.
+          <button key="send" type="submit" data-send="1" disabled={state === "sending"} className="btn-primary btn-lg">{state === "sending" ? "…" : s.submit}</button>
         ) : (
-          <button type="button" onClick={next} className="btn-primary">{step === 2 || step === 4 ? s.nextOrSkip : s.next} →</button>
+          <button key="next" type="button" onClick={next} className="btn-primary">{step === 2 || step === 4 ? s.nextOrSkip : s.next} →</button>
         )}
       </div>
       {state === "error" && <p className="mt-3 text-sm text-[#9c3b2b]" role="alert">{t.ai.error}</p>}
