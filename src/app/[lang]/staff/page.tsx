@@ -79,17 +79,21 @@ async function Requests({ lang, t, searchParams }: { lang: Locale; t: Dict; sear
             </thead>
             <tbody className="divide-y divide-line">
               {rows.map((r) => (
-                <tr key={r.id} className="relative hover:bg-paper">
-                  <td className="tnum whitespace-nowrap px-5 py-4 text-muted">{fmtDate(lang, r.created_at)}</td>
-                  <td className="px-5 py-4">
-                    <Link href={`/${lang}/staff/r/${r.id}`} className="font-medium after:absolute after:inset-0">{t.acc.kinds[r.kind]}</Link>
+                // Every cell is its own link: a stretched ::after link on a <tr>
+                // covers the whole page in iOS Safari and hijacks every tap.
+                <tr key={r.id} className="hover:bg-paper">
+                  <td className="p-0"><Link href={`/${lang}/staff/r/${r.id}`} tabIndex={-1} className="tnum block whitespace-nowrap px-5 py-4 text-muted">{fmtDate(lang, r.created_at)}</Link></td>
+                  <td className="p-0">
+                    <Link href={`/${lang}/staff/r/${r.id}`} className="block px-5 py-4 font-medium">{t.acc.kinds[r.kind]}</Link>
                   </td>
-                  <td className="px-5 py-4">
-                    <span className="block">{r.name}</span>
-                    <span className="block text-muted">{r.email}</span>
+                  <td className="p-0">
+                    <Link href={`/${lang}/staff/r/${r.id}`} tabIndex={-1} className="block px-5 py-4">
+                      <span className="block">{r.name}</span>
+                      <span className="block text-muted">{r.email}</span>
+                    </Link>
                   </td>
-                  <td className="px-5 py-4 text-muted">{r.assignee_name ?? t.staff.unassigned}</td>
-                  <td className="px-5 py-4"><StatusPill status={r.status} label={t.acc.rstatus[r.status]} /></td>
+                  <td className="p-0"><Link href={`/${lang}/staff/r/${r.id}`} tabIndex={-1} className="block px-5 py-4 text-muted">{r.assignee_name ?? t.staff.unassigned}</Link></td>
+                  <td className="p-0"><Link href={`/${lang}/staff/r/${r.id}`} tabIndex={-1} className="block px-5 py-4"><StatusPill status={r.status} label={t.acc.rstatus[r.status]} /></Link></td>
                 </tr>
               ))}
             </tbody>
