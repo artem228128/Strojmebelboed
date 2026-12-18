@@ -25,6 +25,8 @@ export interface Collection {
   lighting: boolean;
   /** Kitchen: wall cabinets above the base units. */
   upper?: boolean;
+  /** Corner kitchen: the run along the side wall. */
+  wing?: Config["wing"];
   /** Decor codes in order of preference; the first one in the catalogue is used. */
   body: string[];
   front: string[];
@@ -36,6 +38,20 @@ export interface Collection {
 const S = (fill: Section["fill"], shelves = 0, drawers = 0): Section => ({ fill, shelves, drawers });
 
 export const COLLECTIONS: Collection[] = [
+  {
+    id: "prinsen", name: "Prinsen", room: "kitchen", type: "kitchen",
+    width: 2700, height: 860, depth: 560,
+    sections: [S("shelves", 1), S("drawers", 0, 3), S("sink"), S("oven", 0, 1), S("shelves", 1)],
+    wing: { side: "right", length: 2000, sections: [S("drawers", 0, 2), S("drawers", 0, 3), S("shelves", 1)] },
+    doors: "hinged", handle: "knob", plinth: true, lighting: true, upper: true,
+    body: ["W1000", "W980"], front: ["U702", "U727"], ground: "#ebe7e1",
+    t: {
+      en: { title: "Corner kitchen in cashmere grey", text: "An L-shaped kitchen for a 2.7 m wall and a 2 m side wall: cashmere-grey fronts with round knobs, the sink and oven on the long side and a run of drawers on the short one, with lit wall cabinets around the corner.", points: ["L-shaped: two walls, one worktop line", "Five drawers on the side run", "LED in the wall cabinets"] },
+      nl: { title: "Hoekkeuken in kasjmiergrijs", text: "Een L-keuken voor een wand van 2,7 m en een zijwand van 2 m: kasjmiergrijze fronten met ronde knoppen, spoelbak en oven aan de lange kant, lades aan de korte kant en verlichte bovenkasten rond de hoek.", points: ["L-vorm: twee wanden, één werkbladlijn", "Vijf lades aan de zijwand", "Led in de bovenkasten"] },
+      es: { title: "Cocina en L en gris cachemira", text: "Una cocina en L para una pared de 2,7 m y otra lateral de 2 m: frentes gris cachemira con pomos redondos, fregadero y horno en el lado largo, cajones en el corto y muebles altos iluminados alrededor de la esquina.", points: ["En L: dos paredes, una encimera continua", "Cinco cajones en el lado corto", "LED en los muebles altos"] },
+      ru: { title: "Угловая кухня в кашемировом сером", text: "Г-образная кухня для стены 2,7 м и боковой стены 2 м: фасады кашемирового серого цвета с круглыми ручками, мойка и духовка на длинной стороне, ящики на короткой и верхние шкафы с подсветкой вокруг угла.", points: ["Г-образная: две стены, одна линия столешницы", "Пять ящиков на боковой стороне", "LED в верхних шкафах"] },
+    },
+  },
   {
     id: "keizer", name: "Keizer", room: "kitchen", type: "kitchen",
     width: 3000, height: 860, depth: 560,
@@ -236,7 +252,7 @@ export function collectionConfig(c: Collection, m: MaterialSet): Config {
   return normalizeConfig(
     {
       type: c.type, width: c.width, height: c.height, depth: c.depth, sections: c.sections,
-      doors: c.doors, handle: c.handle, plinth: c.plinth, lighting: c.lighting, upper: c.upper,
+      doors: c.doors, handle: c.handle, plinth: c.plinth, lighting: c.lighting, upper: c.upper, wing: c.wing,
       bodyDecor: boardSku(m, c.body, "body"), frontDecor: boardSku(m, c.front, "front") ?? boardSku(m, c.front, "body"),
     },
     m,

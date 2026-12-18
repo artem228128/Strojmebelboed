@@ -166,6 +166,19 @@ export function normalizeConfig(c: Partial<Config>, m: MaterialSet = DEMO_SET): 
     plinth: kitchen ? true : c.type && c.type in WALL_MOUNT ? false : (c.plinth ?? base.plinth),
     lighting: c.lighting ?? base.lighting,
     ...(kitchen ? { upper: c.upper ?? true } : {}),
+    ...(kitchen && c.wing?.sections?.length
+      ? {
+          wing: {
+            side: c.wing.side === "right" ? ("right" as const) : ("left" as const),
+            length: Math.round(clamp(Number(c.wing.length) || 1800, 1200, 4000)),
+            sections: c.wing.sections.slice(0, LIMITS.sections[1]).map((s: Partial<Section>) => ({
+              fill: KITCHEN_FILLS.includes(s.fill as FillType) ? (s.fill as FillType) : "shelves",
+              shelves: Math.round(clamp(Number(s.shelves ?? 0), ...LIMITS.shelves)),
+              drawers: Math.round(clamp(Number(s.drawers ?? 0), ...LIMITS.drawers)),
+            })),
+          },
+        }
+      : {}),
     hw,
   };
 }
@@ -455,8 +468,25 @@ function carcassHardware(c: Config, m: MaterialSet): HardwareItem[] {
 // oven and hob the wall row leaves room for the cooker hood, so the wall units come in runs.
 
 export function kitchenBase(c: Config): Config {
-  return { ...c, type: "sideboard", height: KITCHEN.baseH, plinth: true, doors: "hinged", lighting: false, upper: undefined };
+  // In a corner kitchen the side run stands in front of the main run's end unit: that unit is a blind
+  // corner, a closed box under the worktop with no front.
+  const corner = cornerIndex(c);
+  const sections = corner < 0 ? c.sections : c.sections.map((s, i) => (i === corner ? { fill: "open" as FillType, shelves: 0, drawers: 0 } : s));
+  return { ...c, sections, type: "sideboard", height: KITCHEN.baseH, plinth: true, doors: "hinged", lighting: false, upper: undefined, wing: undefined };
 }
+
+/** Which unit of the main run the side run covers, or -1 for a straight kitchen. */
+export function cornerIndex(c: Config): number {
+  if (c.type !== "kitchen" || !c.wing?.sections.length) return -1;
+  return c.wing.side === "left" ? 0 : c.sections.length - 1;
+}
+
+/** The side run of a corner kitchen as a straight kitchen of its own: it starts where the main run's depth ends. */
+export function kitchenWing(c: Config): Config | null {
+  if (c.type !== "kitchen" || !c.wing?.sections.length) return null;
+  return { ...c, width: Math.max(300, c.wing.length - c.depth), sections: c.wing.sections, wing: undefined };
+}
+const runsOf = (c: Config) => [c, kitchenWing(c)].filter((x): x is Config => !!x).map((r) => ({ ...r, wing: undefined }));
 
 export interface WallRun { x: number; config: Config }
 export function kitchenWalls(c: Config): WallRun[] {
@@ -473,7 +503,7 @@ export function kitchenWalls(c: Config): WallRun[] {
       runs.push({
         x: start * mod,
         config: {
-          ...c, type: "wallcab", width: Math.round(k * mod), height: KITCHEN.wallH, depth: KITCHEN.wallD, plinth: false, doors: "hinged", upper: undefined,
+          ...c, type: "wallcab", width: Math.round(k * mod), height: KITCHEN.wallH, depth: KITCHEN.wallD, plinth: false, doors: "hinged", upper: undefined, wing: undefined,
           sections: Array.from({ length: k }, () => ({ fill: "shelves" as FillType, shelves: 1, drawers: 0 })),
         },
       });
@@ -487,15 +517,18 @@ const isKitchen = (c: Config) => c.type === "kitchen";
 
 export function parts(c: Config, m: MaterialSet = DEMO_SET): Part[] {
   if (!isKitchen(c)) return carcassParts(c, m);
-  return [
-    ...carcassParts(kitchenBase(c), m).map((p) => ({ ...p, name: `Base · ${p.name}` })),
-    ...kitchenWalls(c).flatMap((w, i, all) => carcassParts(w.config, m).map((p) => ({ ...p, name: `Wall${all.length > 1 ? ` ${i + 1}` : ""} · ${p.name}` }))),
-  ];
+  return runsOf(c).flatMap((r, k) => {
+    const side = k ? "Side " : "";
+    return [
+      ...carcassParts(kitchenBase(r), m).map((p) => ({ ...p, name: `${side}Base · ${p.name}` })),
+      ...kitchenWalls(r).flatMap((w, i, all) => carcassParts(w.config, m).map((p) => ({ ...p, name: `${side}Wall${all.length > 1 ? ` ${i + 1}` : ""} · ${p.name}` }))),
+    ];
+  });
 }
 
 export function hardware(c: Config, m: MaterialSet = DEMO_SET): HardwareItem[] {
   if (!isKitchen(c)) return carcassHardware(c, m);
-  const all = [carcassHardware(kitchenBase(c), m), ...kitchenWalls(c).map((w) => carcassHardware(w.config, m))].flat();
+  const all = runsOf(c).flatMap((r) => [carcassHardware(kitchenBase(r), m), ...kitchenWalls(r).map((w) => carcassHardware(w.config, m))]).flat();
   const items: HardwareItem[] = [];
   for (const h of all) {
     const x = items.find((y) => y.id === h.id && y.sku === h.sku && y.name === h.name);
@@ -503,7 +536,9 @@ export function hardware(c: Config, m: MaterialSet = DEMO_SET): HardwareItem[] {
     else items.push({ ...h });
   }
   const top = pick(m, c, "worktop");
-  const pieces = Math.ceil(c.width / (top.len || 3050));
+  // Each run gets its own worktop lengths; the side run's worktop starts past the main one's depth.
+  const wing = kitchenWing(c);
+  const pieces = Math.ceil(c.width / (top.len || 3050)) + (wing ? Math.ceil((c.wing!.length - KITCHEN.worktopD) / (top.len || 3050)) : 0);
   items.push({ id: "worktop", sku: top.sku, name: top.name, qty: pieces, unit: top.unit, unitPrice: top.cost, price: top.price, image: top.image });
   return items;
 }
@@ -512,7 +547,7 @@ export function validate(c: Config, m: MaterialSet = DEMO_SET): Issue[] {
   if (!isKitchen(c)) return carcassValidate(c, m);
   const seen = new Set<string>();
   const out: Issue[] = [];
-  for (const i of [carcassValidate(kitchenBase(c), m), ...kitchenWalls(c).map((w) => carcassValidate(w.config, m))].flat()) {
+  for (const i of runsOf(c).flatMap((r) => [carcassValidate(kitchenBase(r), m), ...kitchenWalls(r).map((w) => carcassValidate(w.config, m))]).flat()) {
     if (i.code === "wallFixing") continue;
     const k = i.code + JSON.stringify(i.params ?? {});
     if (!seen.has(k)) seen.add(k), out.push(i);
@@ -591,7 +626,7 @@ export function quote(c: Config, m: MaterialSet = DEMO_SET): Quote {
   const design = production * PRICING.designFee;
   const packaging = production * PRICING.packaging;
   const commercial = (production + design + packaging) * (PRICING.markup - 1);
-  const volume = (c.width * (isKitchen(c) ? (c.upper === false ? 900 : 2170) : c.height) * c.depth) / 1e9;
+  const volume = ((c.width + (isKitchen(c) && c.wing ? c.wing.length : 0)) * (isKitchen(c) ? (c.upper === false ? 900 : 2170) : c.height) * c.depth) / 1e9;
   const transport = PRICING.transportBase + volume * PRICING.transportPerM3;
   const assembly = production * PRICING.assembly + 60;
 

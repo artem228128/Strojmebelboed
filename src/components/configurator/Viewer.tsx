@@ -1,11 +1,11 @@
 "use client";
-import { Canvas } from "@react-three/fiber";
+import { Canvas, useThree } from "@react-three/fiber";
 import { Bounds, ContactShadows, Html, OrbitControls } from "@react-three/drei";
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore } from "react";
 import * as THREE from "three";
 import { decorById } from "@/lib/configurator/catalog";
 import type { Board } from "@/lib/configurator/materials";
-import { BACK_T, KITCHEN, T, kitchenBase, kitchenWalls, layout, WALL_MOUNT } from "@/lib/configurator/engine";
+import { BACK_T, KITCHEN, T, cornerIndex, kitchenBase, kitchenWalls, kitchenWing, layout, WALL_MOUNT } from "@/lib/configurator/engine";
 import type { Config } from "@/lib/configurator/types";
 
 const S = 1 / 1000; // mm → m
@@ -204,38 +204,35 @@ function Furniture({ c, doorsOpen, looks, at }: { c: Config; doorsOpen: boolean;
   );
 }
 
-/** A kitchen: base units, worktop with sink and hob, the oven, wall units and the cooker hood between them. */
-function Kitchen({ c, doorsOpen, looks }: { c: Config; doorsOpen: boolean; looks?: { body: Look; front: Look; worktop?: Look } }) {
+/** One run of a kitchen in its own coordinates: x along the wall from 0, z from the wall (0) to the front. */
+function KitchenRun({ c, doorsOpen, looks, top, topFrom, topTo }: { c: Config; doorsOpen: boolean; looks?: { body: Look; front: Look }; top: THREE.Material; topFrom: number; topTo: number }) {
   const base = useMemo(() => kitchenBase(c), [c]);
   const walls = useMemo(() => kitchenWalls(c), [c]);
-  const top = useDecorMaterial(looks?.worktop ?? { color: "#cfc9c0", image: null, gloss: false, wood: false });
-  const x0 = -c.width / 2;
-  const z0 = -c.depth / 2;
   const mod = c.width / c.sections.length;
-  const topY = KITCHEN.baseH + KITCHEN.worktopT / 2;
   const topD = Math.max(KITCHEN.worktopD, c.depth + 30);
+  const onTop = KITCHEN.baseH + KITCHEN.worktopT;
   return (
     <group>
-      <Furniture c={base} doorsOpen={doorsOpen} looks={looks} at={[x0, 0, z0]} />
-      <Box w={c.width} h={KITCHEN.worktopT} d={topD} x={0} y={topY} z={z0 + topD / 2} m={top} />
+      <Furniture c={base} doorsOpen={doorsOpen} looks={looks} at={[0, 0, 0]} />
+      {topTo > topFrom && <Box w={topTo - topFrom} h={KITCHEN.worktopT} d={topD} x={(topFrom + topTo) / 2} y={KITCHEN.baseH + KITCHEN.worktopT / 2} z={topD / 2} m={top} />}
       {c.sections.map((s, i) => {
-        const cx = x0 + mod * (i + 0.5);
+        const cx = mod * (i + 0.5);
         if (s.fill === "sink")
           return (
             <group key={`k${i}`}>
-              <Box w={Math.min(500, mod - 120)} h={6} d={420} x={cx} y={KITCHEN.baseH + KITCHEN.worktopT + 1} z={z0 + topD / 2 + 20} m={steelMat} />
-              <Box w={30} h={260} d={30} x={cx} y={KITCHEN.baseH + KITCHEN.worktopT + 130} z={z0 + 70} m={steelMat} />
-              <Box w={30} h={30} d={170} x={cx} y={KITCHEN.baseH + KITCHEN.worktopT + 250} z={z0 + 150} m={steelMat} />
+              <Box w={Math.min(500, mod - 120)} h={6} d={420} x={cx} y={onTop + 1} z={topD / 2 + 20} m={steelMat} />
+              <Box w={30} h={260} d={30} x={cx} y={onTop + 130} z={70} m={steelMat} />
+              <Box w={30} h={30} d={170} x={cx} y={onTop + 250} z={150} m={steelMat} />
             </group>
           );
         if (s.fill === "oven")
           return (
             <group key={`k${i}`}>
-              <Box w={Math.min(580, mod - 40)} h={6} d={510} x={cx} y={KITCHEN.baseH + KITCHEN.worktopT + 3} z={z0 + topD / 2 + 10} m={glassMat} />
+              <Box w={Math.min(580, mod - 40)} h={6} d={510} x={cx} y={onTop + 3} z={topD / 2 + 10} m={glassMat} />
               {c.upper !== false && (
                 <>
-                  <Box w={Math.min(600, mod - 20)} h={90} d={480} x={cx} y={KITCHEN.wallBottom + 45} z={z0 + 240} m={steelMat} />
-                  <Box w={280} h={KITCHEN.wallH - 90} d={240} x={cx} y={KITCHEN.wallBottom + 90 + (KITCHEN.wallH - 90) / 2} z={z0 + 120} m={steelMat} />
+                  <Box w={Math.min(600, mod - 20)} h={90} d={480} x={cx} y={KITCHEN.wallBottom + 45} z={240} m={steelMat} />
+                  <Box w={280} h={KITCHEN.wallH - 90} d={240} x={cx} y={KITCHEN.wallBottom + 90 + (KITCHEN.wallH - 90) / 2} z={120} m={steelMat} />
                 </>
               )}
             </group>
@@ -243,8 +240,41 @@ function Kitchen({ c, doorsOpen, looks }: { c: Config; doorsOpen: boolean; looks
         return null;
       })}
       {walls.map((w, i) => (
-        <Furniture key={`w${i}`} c={w.config} doorsOpen={doorsOpen} looks={looks} at={[x0 + w.x, KITCHEN.wallBottom, z0]} />
+        <Furniture key={`w${i}`} c={w.config} doorsOpen={doorsOpen} looks={looks} at={[w.x, KITCHEN.wallBottom, 0]} />
       ))}
+    </group>
+  );
+}
+
+/**
+ * A kitchen: base units, worktop with sink and hob, the oven, wall units and the cooker hood between them.
+ * A corner kitchen adds a side run along the left or right wall, turned to face the room; its worktop
+ * starts where the main worktop ends.
+ */
+function Kitchen({ c, doorsOpen, looks }: { c: Config; doorsOpen: boolean; looks?: { body: Look; front: Look; worktop?: Look } }) {
+  const top = useDecorMaterial(looks?.worktop ?? { color: "#cfc9c0", image: null, gloss: false, wood: false });
+  const wing = useMemo(() => kitchenWing(c), [c]);
+  const x0 = -c.width / 2;
+  const z0 = -c.depth / 2;
+  const topD = Math.max(KITCHEN.worktopD, c.depth + 30);
+  const lead = topD - c.depth; // how far the main worktop reaches over the side run
+  return (
+    <group>
+      <group position={[x0 * S, 0, z0 * S]}>
+        <KitchenRun c={{ ...c, wing: undefined, sections: kitchenBase(c).sections.map((s, i) => (i === cornerIndex(c) ? s : c.sections[i])) }} doorsOpen={doorsOpen} looks={looks} top={top} topFrom={0} topTo={c.width} />
+      </group>
+      {wing && c.wing!.side === "right" && (
+        // Turned -90°: the run's x goes into the room (+z), its front faces the middle (-x).
+        <group position={[-x0 * S, 0, (z0 + c.depth) * S]} rotation={[0, -Math.PI / 2, 0]}>
+          <KitchenRun c={wing} doorsOpen={doorsOpen} looks={looks} top={top} topFrom={lead} topTo={wing.width} />
+        </group>
+      )}
+      {wing && c.wing!.side === "left" && (
+        // Turned +90°: the run's x goes back toward the wall (-z), its front faces the middle (+x).
+        <group position={[x0 * S, 0, (z0 + c.depth + wing.width) * S]} rotation={[0, Math.PI / 2, 0]}>
+          <KitchenRun c={wing} doorsOpen={doorsOpen} looks={looks} top={top} topFrom={0} topTo={wing.width - lead} />
+        </group>
+      )}
     </group>
   );
 }
@@ -266,6 +296,17 @@ function Dims({ c }: { c: Config }) {
   );
 }
 
+/** A corner kitchen is looked at from the open side, so the side run shows its fronts, not its back. */
+function CameraAim({ side }: { side: "left" | "right" | null }) {
+  const camera = useThree((st) => st.camera);
+  useLayoutEffect(() => {
+    const p = camera.position;
+    const want = side === "right" ? -1 : 1;
+    if (Math.sign(p.x) !== want) p.set(-p.x, p.y, p.z);
+  }, [side, camera]);
+  return null;
+}
+
 const RM = "(prefers-reduced-motion: reduce)";
 function useReducedMotion() {
   return useSyncExternalStore(
@@ -281,7 +322,7 @@ function useReducedMotion() {
 
 export function Viewer({ config, looks, doorsOpen = false, autoRotate = false, dims = true, interactive = true, ground = "#efe9e0", margin = 1.25, zoom = true }: { config: Config; looks?: { body: Look; front: Look; worktop?: Look }; doorsOpen?: boolean; autoRotate?: boolean; dims?: boolean; interactive?: boolean; ground?: string; margin?: number; zoom?: boolean }) {
   const reduced = useReducedMotion();
-  const span = Math.max(config.width, config.type === "kitchen" ? 2200 : config.height) * S;
+  const span = Math.max(config.width, config.type === "kitchen" ? 2200 + (config.wing?.length ?? 0) * 0.5 : config.height) * S;
   const kitchen = config.type === "kitchen";
   const mount = WALL_MOUNT[config.type] ?? 0;
   const tall = kitchen ? (config.upper === false ? KITCHEN.baseH + 600 : KITCHEN.wallBottom + KITCHEN.wallH) : config.height;
@@ -291,7 +332,8 @@ export function Viewer({ config, looks, doorsOpen = false, autoRotate = false, d
       <hemisphereLight args={["#ffffff", "#c9b9a3", 0.9]} />
       <directionalLight position={[3, 5, 4]} intensity={1.6} castShadow shadow-mapSize={[2048, 2048]} shadow-camera-left={-4} shadow-camera-right={4} shadow-camera-top={4} shadow-camera-bottom={-1} />
       <directionalLight position={[-4, 2, 3]} intensity={0.5} />
-      <Bounds key={`${config.type}-${config.sections.length}`} fit clip observe margin={margin} maxDuration={0.6}>
+      <CameraAim side={config.type === "kitchen" ? (config.wing?.side ?? null) : null} />
+      <Bounds key={`${config.type}-${config.sections.length}-${config.wing?.side ?? ""}-${config.wing?.sections.length ?? 0}`} fit clip observe margin={margin} maxDuration={0.6}>
         {config.type === "kitchen" ? <Kitchen c={config} doorsOpen={doorsOpen} looks={looks} /> : <Furniture c={config} doorsOpen={doorsOpen} looks={looks} />}
       </Bounds>
       {dims && <Dims c={config} />}
@@ -303,6 +345,16 @@ export function Viewer({ config, looks, doorsOpen = false, autoRotate = false, d
       {(mount > 0 || kitchen) && (
         <mesh position={[0, (mount + tall / 2) * S, (-config.depth / 2 - 1) * S]} receiveShadow>
           <planeGeometry args={[(config.width + 1600) * S, (tall + 1400) * S]} />
+          <meshStandardMaterial color={ground} roughness={1} />
+        </mesh>
+      )}
+      {kitchen && config.wing && (
+        <mesh
+          position={[((config.wing.side === "left" ? -1 : 1) * (config.width / 2 + 1)) * S, tall / 2 * S, (-config.depth / 2 + (config.wing.length + 800) / 2) * S]}
+          rotation={[0, (config.wing.side === "left" ? 1 : -1) * (Math.PI / 2), 0]}
+          receiveShadow
+        >
+          <planeGeometry args={[(config.wing.length + 800) * S, (tall + 1400) * S]} />
           <meshStandardMaterial color={ground} roughness={1} />
         </mesh>
       )}

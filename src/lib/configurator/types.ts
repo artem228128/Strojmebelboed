@@ -23,6 +23,8 @@ export interface Config {
   lighting: boolean;
   /** Kitchen: a row of wall cabinets above the base units. */
   upper?: boolean;
+  /** Corner kitchen: a second run of units along the side wall. length runs from the back wall, corner included. */
+  wing?: { side: "left" | "right"; length: number; sections: Section[] };
   /** Chosen catalogue product per hardware slot (for runners: the product line). Empty: the default. */
   hw?: Partial<Record<string, string>>;
 }
