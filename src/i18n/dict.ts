@@ -45,6 +45,7 @@ const en = {
     aiChecks: "All technical checks passed",
     aiPrice: "Indicative price",
   },
+  legal: { nav: "Legal", updated: "Last updated", company: "Company details", vat: "VAT", privacy: "Privacy and cookies", terms: "Terms of sale", withdrawal: "Right of withdrawal", cookie: "We use only the cookie that keeps you signed in, and your browser's storage for the cart and projects. No analytics, no ads, no tracking.", cookieOk: "OK", cookieMore: "Read more" },
   footer: { tagline: "Digital bespoke furniture company — design, production and installation in one platform.", rights: "All rights reserved.", privacy: "Privacy (GDPR)", contact: "Contact" },
   cfg: {
     mat: {"search": "Search decor or code…", "all": "All", "groups": {"uni": "Plain", "wood": "Wood", "stone": "Stone", "fantasy": "Fantasy", "metal": "Metal"}, "chip": "Chipboard", "mdf": "MDF", "inStock": "In stock", "onOrder": "On order", "perSheet": "per sheet", "sheet": "Sheet", "edge": "Edge band", "edgeNear": "nearest colour", "edgeNone": "matched on order", "more": "Show more", "found": "{n} decors", "allBrands": "All brands", "onlyStock": "In stock only", "empty": "No decors match."},
@@ -169,6 +170,7 @@ const nl: Dict = {
     aiChecks: "Alle technische controles in orde",
     aiPrice: "Indicatieve prijs",
   },
+  legal: { nav: "Juridisch", updated: "Laatst bijgewerkt", company: "Bedrijfsgegevens", vat: "Btw", privacy: "Privacy en cookies", terms: "Algemene voorwaarden", withdrawal: "Herroepingsrecht", cookie: "We gebruiken alleen de cookie die je ingelogd houdt, en de opslag van je browser voor winkelwagen en projecten. Geen analytics, geen advertenties, geen tracking.", cookieOk: "Oké", cookieMore: "Meer lezen" },
   footer: { tagline: "Digitaal maatmeubelbedrijf — ontwerp, productie en montage in één platform.", rights: "Alle rechten voorbehouden.", privacy: "Privacy (AVG)", contact: "Contact" },
   cfg: {
     mat: {"search": "Zoek decor of code…", "all": "Alle", "groups": {"uni": "Uni", "wood": "Hout", "stone": "Steen", "fantasy": "Fantasie", "metal": "Metaal"}, "chip": "Spaanplaat", "mdf": "MDF", "inStock": "Op voorraad", "onOrder": "Op bestelling", "perSheet": "per plaat", "sheet": "Plaat", "edge": "Kantenband", "edgeNear": "dichtstbijzijnde kleur", "edgeNone": "bij bestelling gekozen", "more": "Meer tonen", "found": "{n} decors", "allBrands": "Alle merken", "onlyStock": "Alleen op voorraad", "empty": "Geen decors gevonden."},
@@ -291,6 +293,7 @@ const es: Dict = {
     aiChecks: "Todas las comprobaciones técnicas superadas",
     aiPrice: "Precio orientativo",
   },
+  legal: { nav: "Legal", updated: "Última actualización", company: "Datos de la empresa", vat: "IVA", privacy: "Privacidad y cookies", terms: "Condiciones de venta", withdrawal: "Derecho de desistimiento", cookie: "Solo usamos la cookie que mantiene su sesión abierta y el almacenamiento del navegador para el carrito y los proyectos. Sin analítica, sin anuncios, sin seguimiento.", cookieOk: "De acuerdo", cookieMore: "Leer más" },
   footer: { tagline: "Empresa digital de muebles a medida — diseño, producción e instalación en una sola plataforma.", rights: "Todos los derechos reservados.", privacy: "Privacidad (RGPD)", contact: "Contacto" },
   cfg: {
     mat: {"search": "Buscar acabado o código…", "all": "Todos", "groups": {"uni": "Lisos", "wood": "Madera", "stone": "Piedra", "fantasy": "Fantasía", "metal": "Metal"}, "chip": "Aglomerado", "mdf": "MDF", "inStock": "En stock", "onOrder": "Bajo pedido", "perSheet": "por tablero", "sheet": "Tablero", "edge": "Canto", "edgeNear": "color más próximo", "edgeNone": "se elige con el pedido", "more": "Ver más", "found": "{n} acabados", "allBrands": "Todas las marcas", "onlyStock": "Solo en stock", "empty": "Ningún acabado coincide."},
@@ -413,6 +416,7 @@ const ru: Dict = {
     aiChecks: "Все технические проверки пройдены",
     aiPrice: "Ориентировочная цена",
   },
+  legal: { nav: "Документы", updated: "Обновлено", company: "Реквизиты компании", vat: "НДС", privacy: "Конфиденциальность и cookies", terms: "Условия продажи", withdrawal: "Право на отказ", cookie: "Мы используем только cookie, который держит вас в аккаунте, и хранилище браузера для корзины и проектов. Без аналитики, рекламы и слежки.", cookieOk: "Понятно", cookieMore: "Подробнее" },
   footer: { tagline: "Цифровая компания индивидуальной мебели — дизайн, производство и монтаж на одной платформе.", rights: "Все права защищены.", privacy: "Конфиденциальность (GDPR)", contact: "Контакты" },
   cfg: {
     mat: {"search": "Поиск декора или кода…", "all": "Все", "groups": {"uni": "Однотонные", "wood": "Дерево", "stone": "Камень", "fantasy": "Фантазийные", "metal": "Металл"}, "chip": "ДСП", "mdf": "МДФ", "inStock": "В наличии", "onOrder": "Под заказ", "perSheet": "за лист", "sheet": "Лист", "edge": "Кромка", "edgeNear": "ближайший цвет", "edgeNone": "подберём при заказе", "more": "Показать ещё", "found": "Декоров: {n}", "allBrands": "Все бренды", "onlyStock": "Только в наличии", "empty": "Декоров не найдено."},

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Dict, Locale } from "@/i18n/dict";
+import { COMPANY } from "@/lib/company";
 import { Logo } from "./Logo";
 
 export function Footer({ lang, t }: { lang: Locale; t: Dict }) {
@@ -20,12 +21,18 @@ export function Footer({ lang, t }: { lang: Locale; t: Dict }) {
         </nav>
         <div className="space-y-3 text-sm md:col-span-3">
           <p className="text-on-walnut">{t.footer.contact}</p>
-          <p>Nederland · EU</p>
-          <p>{t.footer.privacy}</p>
+          {COMPANY.email ? <a className="link block w-fit hover:text-on-walnut" href={`mailto:${COMPANY.email}`}>{COMPANY.email}</a> : null}
+          {COMPANY.phone ? <p>{COMPANY.phone}</p> : null}
+          <p>{COMPANY.address || "Nederland · EU"}</p>
+          <Link className="link block w-fit hover:text-on-walnut" href={`/${lang}/legal/privacy`}>{t.legal.privacy}</Link>
+          <Link className="link block w-fit hover:text-on-walnut" href={`/${lang}/legal/terms`}>{t.legal.terms}</Link>
+          <Link className="link block w-fit hover:text-on-walnut" href={`/${lang}/legal/withdrawal`}>{t.legal.withdrawal}</Link>
         </div>
       </div>
       <div className="border-t border-white/10 py-6 text-xs">
-        <span translate="no">© Strojmebelboed</span>. {t.footer.rights}
+        <span translate="no">© {COMPANY.legalName || COMPANY.brand}</span>. {t.footer.rights}
+        {COMPANY.kvk ? <span> · KvK {COMPANY.kvk}</span> : null}
+        {COMPANY.vat ? <span> · {t.legal.vat} {COMPANY.vat}</span> : null}
       </div>
       </div>
     </footer>
