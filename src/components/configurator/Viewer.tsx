@@ -131,7 +131,11 @@ function Furniture({ c, doorsOpen, looks, at }: { c: Config; doorsOpen: boolean;
   const innerD = c.doors === "sliding" ? D - 100 : D;
   const y0 = L.plinthH;
   const n = c.sections.length;
-  const handleY = c.type === "wardrobe" || c.type === "hallway" ? Math.min(1050, y0 + L.carcassH / 2) : c.type === "wallcab" ? y0 + 70 : y0 + L.carcassH - 70;
+  const tallDoor = c.type === "wardrobe" || c.type === "hallway";
+  // Where a handle's middle sits on a door: at hand height on tall doors, near the bottom edge on wall units,
+  // near the top edge elsewhere. The whole handle stays 60 mm inside the door edge.
+  const handleAt = (ly: number, lh: number, size: number) =>
+    tallDoor ? Math.min(Math.max(1050, ly + 60 + size / 2), ly + lh - 60 - size / 2) : c.type === "wallcab" ? ly + 60 + size / 2 : ly + lh - 60 - size / 2;
   const pos = at ?? [-c.width / 2, WALL_MOUNT[c.type] ?? 0, -c.depth / 2];
 
   return (
@@ -194,8 +198,8 @@ function Furniture({ c, doorsOpen, looks, at }: { c: Config; doorsOpen: boolean;
         return (
           <group key={`leaf${i}`} position={[pivotX * S, 0, (l.z + T / 2) * S]} rotation={[0, angle, 0]}>
             <Box w={l.w} h={l.h} d={T} x={localX} y={l.y + l.h / 2} z={0} m={mat} />
-            {hinged && c.handle === "bar" && <Box w={12} h={Math.min(320, l.h / 3)} d={25} x={handleX} y={handleY} z={T / 2 + 12} m={metal} />}
-            {hinged && c.handle === "knob" && <Box w={30} h={30} d={30} x={handleX} y={handleY} z={T / 2 + 15} m={dark} />}
+            {hinged && c.handle === "bar" && <Box w={12} h={Math.min(320, l.h / 3)} d={25} x={handleX} y={handleAt(l.y, l.h, Math.min(320, l.h / 3))} z={T / 2 + 12} m={metal} />}
+            {hinged && c.handle === "knob" && <Box w={30} h={30} d={30} x={handleX} y={handleAt(l.y, l.h, 30)} z={T / 2 + 15} m={dark} />}
           </group>
         );
       })}
