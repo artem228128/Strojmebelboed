@@ -75,7 +75,7 @@ export function SectionsSkeleton() {
       <Loading />
       <div aria-hidden>
         <Bar className="mt-10 h-4 w-32" />
-        <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 6 }, (_, i) => (
             <li key={i} className="overflow-hidden rounded-[var(--radius-md)] bg-white">
               <Bar className="aspect-[4/3] !rounded-none" />

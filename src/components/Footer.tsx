@@ -7,7 +7,7 @@ export function Footer({ lang, t }: { lang: Locale; t: Dict }) {
   return (
     <footer className="wrap pb-3 pt-3">
       <div className="rounded-[var(--radius-lg)] bg-walnut px-7 text-on-walnut-muted sm:px-10 lg:px-14">
-      <div className="grid gap-10 py-14 md:grid-cols-12">
+      <div className="grid grid-cols-1 gap-10 py-14 md:grid-cols-12">
         <div className="md:col-span-6">
           <Logo light />
           <p className="mt-5 max-w-sm text-sm leading-relaxed">{t.footer.tagline}</p>

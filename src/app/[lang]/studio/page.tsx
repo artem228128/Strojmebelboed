@@ -10,7 +10,7 @@ export default async function Page({ params }: { params: Promise<{ lang: string 
   const { lang } = await params;
   const t = getDict(lang);
   return (
-    <div className="wrap grid gap-12 py-14 lg:grid-cols-12 lg:py-20">
+    <div className="wrap grid grid-cols-1 gap-12 py-14 lg:grid-cols-12 lg:py-20">
       <div className="lg:col-span-5">
         <h1 className="display text-[clamp(40px,3.4vw+14px,68px)] enter">{t.studio.title}</h1>
         <p className="lead enter enter-2 mt-5">{t.studio.lead}</p>

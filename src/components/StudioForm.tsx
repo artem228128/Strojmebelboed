@@ -184,7 +184,7 @@ export function StudioForm({ t }: { t: Dict }) {
 
         <fieldset data-step="5" hidden={step !== 5} aria-labelledby="s-q5">
           <Q n={5} title={s.qContact} />
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div><label className="label" htmlFor="s-name">{t.cfg.name}</label><input id="s-name" name="name" defaultValue={me?.name} className="field" required autoComplete="name" /></div>
             <div><label className="label" htmlFor="s-email">{t.cfg.email}</label><input id="s-email" name="email" defaultValue={me?.email} className="field" required type="email" autoComplete="email" spellCheck={false} /></div>
             <div className="sm:col-span-2"><label className="label" htmlFor="s-phone">{t.cfg.phone}</label><input id="s-phone" name="phone" defaultValue={me?.phone ?? ""} className="field" type="tel" autoComplete="tel" /></div>

@@ -47,7 +47,7 @@ export function Cart({ lang, t }: { lang: Locale; t: Dict }) {
   }
 
   return (
-    <div className="mt-10 grid gap-10 lg:grid-cols-12">
+    <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-12">
       <ul className="card divide-y divide-line self-start lg:col-span-7">
         {rows.map(({ sku, qty, p }) => (
           <li key={sku} className="flex gap-4 p-5">
@@ -74,7 +74,7 @@ export function Cart({ lang, t }: { lang: Locale; t: Dict }) {
           <div className="flex items-end justify-between border-t border-line pt-3"><dt>{c.subtotal}</dt><dd className="display tnum text-3xl">{eur.format(total)}</dd></div>
           <p className="pt-1 text-sm text-muted">{c.delivery}</p>
         </dl>
-        <form key={me?.id ?? "anon"} onSubmit={submit} className="card mt-5 grid gap-4 p-6 sm:grid-cols-2">
+        <form key={me?.id ?? "anon"} onSubmit={submit} className="card mt-5 grid grid-cols-1 gap-4 p-6 sm:grid-cols-2">
           <div><label className="label" htmlFor="o-name">{t.cfg.name}</label><input id="o-name" name="name" defaultValue={me?.name} required autoComplete="name" className="field" /></div>
           <div><label className="label" htmlFor="o-email">{t.cfg.email}</label><input id="o-email" name="email" defaultValue={me?.email} type="email" required autoComplete="email" spellCheck={false} className="field" /></div>
           <div><label className="label" htmlFor="o-phone">{t.cfg.phone}</label><input id="o-phone" name="phone" defaultValue={me?.phone ?? ""} type="tel" autoComplete="tel" className="field" /></div>

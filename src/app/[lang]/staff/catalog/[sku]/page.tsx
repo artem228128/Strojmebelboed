@@ -89,7 +89,7 @@ async function Editor({ lang, t, params, searchParams }: { lang: Locale; t: Dict
         </div>
         {init.sku && !init.hidden && <Link href={`/${lang}/catalog/p/${encodeURIComponent(init.sku)}`} className="btn-ghost" target="_blank">{a.view} ↗</Link>}
       </div>
-      <div className="grid gap-6 lg:grid-cols-[1fr_280px]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_280px]">
         <ProductForm key={edit?.updatedAt ?? "base"} lang={lang} a={a} init={init} sections={sections} supplierPrice={supplierPrice} saved={saved} />
         {edit && (
           <aside>

@@ -62,9 +62,9 @@ async function Detail({ lang, t, id }: { lang: Locale; t: Dict; id: string }) {
         <StatusPill status={r.status} label={t.acc.rstatus[r.status]} />
       </div>
 
-      <div className="mt-8 grid gap-4 lg:grid-cols-[minmax(0,1fr)_280px]">
+      <div className="mt-8 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_280px]">
         <div className="space-y-4">
-          <dl className="grid gap-x-6 gap-y-4 rounded-[var(--radius-lg)] bg-white p-6 sm:grid-cols-2">
+          <dl className="grid grid-cols-1 gap-x-6 gap-y-4 rounded-[var(--radius-lg)] bg-white p-6 sm:grid-cols-2">
             {facts.map(([k, v]) => (
               <div key={k}>
                 <dt className="text-xs uppercase tracking-wide text-muted">{k}</dt>

@@ -115,8 +115,8 @@ export function Header({ lang, t, h, cartLabel, auth }: { lang: Locale; t: Dict[
       <header className="sticky top-0 z-40 pt-3" ref={megaRef}>
         <div className="wrap">
           <div className="flex h-16 items-center gap-3 rounded-full bg-walnut/95 pl-5 pr-2 text-white shadow-[0_18px_40px_-24px_rgba(0,0,0,.6)] backdrop-blur-md lg:gap-4">
-            <Link href={`/${lang}`} aria-label="Strojmebelboed" className="shrink-0 rounded-full">
-              <Logo light />
+            <Link href={`/${lang}`} aria-label="Strojmebelboed" className="flex h-11 shrink-0 items-center rounded-full">
+              <Logo light compact />
             </Link>
             <button
               type="button"
@@ -198,8 +198,8 @@ export function Header({ lang, t, h, cartLabel, auth }: { lang: Locale; t: Dict[
                       <Link href={`/${lang}/catalog/${sec.id}`} className="display text-3xl hover:underline">{sec.name}</Link>
                       <Link href={`/${lang}/catalog/all`} className="text-sm text-muted hover:text-ink">{h.allSections} →</Link>
                     </div>
-                    <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_220px]">
-                      <ul className="grid content-start gap-x-8 gap-y-1 sm:grid-cols-2">
+                    <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-[1fr_220px]">
+                      <ul className="grid grid-cols-1 content-start gap-x-8 gap-y-1 sm:grid-cols-2">
                         {sec.subs.map((sub) => (
                           <li key={sub.id}>
                             <Link href={`/${lang}/catalog/${sec.id}?sub=${sub.id}`} className="flex justify-between gap-3 border-b border-line py-2.5 text-[15px] hover:text-oak-dark">

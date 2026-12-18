@@ -16,7 +16,7 @@ export default async function Page({ params }: { params: Promise<{ lang: string 
   const t = getDict(lang).catalog;
   return (
     <div className="wrap py-8 sm:py-14 lg:py-20">
-      <div className="grid gap-5 sm:gap-8 lg:grid-cols-12 lg:items-end">
+      <div className="grid grid-cols-1 gap-5 sm:gap-8 lg:grid-cols-12 lg:items-end">
         <div className="lg:col-span-7">
           <h1 className="display enter text-[clamp(30px,5vw+12px,96px)]">{t.title}</h1>
           <p className="lead enter enter-2 mt-3 max-w-2xl max-sm:text-[15px] sm:mt-5">{t.lead}</p>

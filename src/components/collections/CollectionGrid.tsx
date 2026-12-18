@@ -19,7 +19,7 @@ export function CollectionGrid({ lang, cards, rooms, t, price }: { lang: string;
         ))}
         <span className="tnum ml-auto text-sm text-muted">{t.count.replace("{n}", String(shown.length))}</span>
       </div>
-      <ul className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {shown.map((c, i) => (
           <li key={c.id} className="group relative flex flex-col overflow-hidden rounded-[var(--radius-md)] bg-white transition-transform duration-300 hover:-translate-y-0.5">
             <div className="relative aspect-[4/3] overflow-hidden">

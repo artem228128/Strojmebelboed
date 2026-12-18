@@ -23,7 +23,7 @@ export default async function Page({ params }: { params: Promise<{ lang: string;
   const date = new Date(UPDATED).toLocaleDateString(lang, { day: "numeric", month: "long", year: "numeric" });
   const company = [COMPANY.legalName || COMPANY.brand, COMPANY.address, COMPANY.kvk && `KvK ${COMPANY.kvk}`, COMPANY.vat && `${t.legal.vat} ${COMPANY.vat}`, COMPANY.email, COMPANY.phone].filter(Boolean);
   return (
-    <div className="wrap grid gap-10 py-14 lg:grid-cols-12 lg:py-20">
+    <div className="wrap grid grid-cols-1 gap-10 py-14 lg:grid-cols-12 lg:py-20">
       <nav className="lg:col-span-3" aria-label={t.legal.nav}>
         <ul className="flex flex-wrap gap-2 lg:sticky lg:top-28 lg:flex-col lg:gap-1">
           {DOCS.map((d) => (

@@ -16,7 +16,7 @@ export function AddToCart({ item, label, added, compact = false, qty = 1 }: { it
         setTimeout(() => setDone(false), 1600);
       }}
       aria-label={compact ? label : undefined}
-      className={compact ? "grid h-10 w-10 place-items-center rounded-full bg-ink text-white transition-transform hover:scale-105 active:scale-95" : "btn-primary btn-lg flex-1"}
+      className={compact ? "grid h-10 w-10 place-items-center rounded-full bg-ink text-white transition-transform hover:scale-105 active:scale-95" : "btn-primary btn-lg min-w-0 flex-1 max-sm:!px-4"}
     >
       <span aria-live="polite" className={compact ? "sr-only" : ""}>{done ? added : label}</span>
       {compact && (

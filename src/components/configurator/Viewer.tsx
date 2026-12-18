@@ -287,13 +287,13 @@ function Kitchen({ c, doorsOpen, looks }: { c: Config; doorsOpen: boolean; looks
 function Dims({ c }: { c: Config }) {
   return (
     <group position={[(-c.width / 2) * S, (WALL_MOUNT[c.type] ?? 0) * S, (-c.depth / 2) * S]}>
-          <Html position={[(c.width / 2) * S, (c.height + 80) * S, c.depth * S]} center className="pointer-events-none whitespace-nowrap rounded bg-ink/80 px-2 py-0.5 text-[11px] text-paper">
+          <Html position={[(c.width / 2) * S, (c.height + 80) * S, c.depth * S]} center zIndexRange={[20, 0]} className="pointer-events-none whitespace-nowrap rounded bg-ink/80 px-2 py-0.5 text-[11px] text-paper">
             {c.width} mm
           </Html>
-          <Html position={[(c.width + 90) * S, (c.height / 2) * S, c.depth * S]} center className="pointer-events-none whitespace-nowrap rounded bg-ink/80 px-2 py-0.5 text-[11px] text-paper">
+          <Html position={[(c.width + 90) * S, (c.height / 2) * S, c.depth * S]} center zIndexRange={[20, 0]} className="pointer-events-none whitespace-nowrap rounded bg-ink/80 px-2 py-0.5 text-[11px] text-paper">
             {c.height} mm
           </Html>
-          <Html position={[(c.width + 40) * S, 20 * S, (c.depth / 2) * S]} center className="pointer-events-none whitespace-nowrap rounded bg-ink/80 px-2 py-0.5 text-[11px] text-paper">
+          <Html position={[(c.width + 40) * S, 20 * S, (c.depth / 2) * S]} center zIndexRange={[20, 0]} className="pointer-events-none whitespace-nowrap rounded bg-ink/80 px-2 py-0.5 text-[11px] text-paper">
             {c.depth} mm
           </Html>
     </group>

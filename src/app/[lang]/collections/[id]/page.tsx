@@ -66,7 +66,7 @@ async function Body({ params }: { params: Promise<{ lang: string; id: string }> 
       <nav className="text-sm text-muted">
         <Link href={`/${lang}/collections`} className="hover:text-ink">← {T.back}</Link>
       </nav>
-      <div className="mt-5 grid gap-8 lg:grid-cols-[minmax(0,1fr)_420px] lg:gap-12">
+      <div className="mt-5 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_420px] lg:gap-12">
         <div className="relative h-[56svh] min-h-[360px] overflow-hidden rounded-[var(--radius-lg)] lg:sticky lg:top-24 lg:h-[680px]" style={{ background: c.ground }}>
           <CollectionView config={config} body={body} front={front} ground={c.ground} margin={1.2} />
         </div>
@@ -98,7 +98,7 @@ async function Body({ params }: { params: Promise<{ lang: string; id: string }> 
 
       <section className="mt-16 sm:mt-24">
         <h2 className="display text-3xl sm:text-4xl">{T.more}</h2>
-        <ul className="mt-6 grid gap-5 sm:grid-cols-3">
+        <ul className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-3">
           {others.map((o) => (
             <li key={o.id} className="group relative overflow-hidden rounded-[var(--radius-md)] bg-white transition-transform duration-300 hover:-translate-y-0.5">
               <div className="aspect-[4/3] overflow-hidden">

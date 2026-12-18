@@ -50,7 +50,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
     <>
       {/* Hero: dark stage card with the product */}
       <section className="wrap pt-4">
-        <div className="relative grid overflow-hidden rounded-[var(--radius-lg)] bg-walnut text-white lg:min-h-[min(calc(100svh-140px),760px)] lg:grid-cols-12">
+        <div className="relative grid grid-cols-1 overflow-hidden rounded-[var(--radius-lg)] bg-walnut text-white lg:min-h-[min(calc(100svh-140px),760px)] lg:grid-cols-12">
           <div className="relative z-10 flex flex-col justify-center p-6 pt-7 sm:p-10 lg:col-span-6 lg:p-14">
             <div className="enter flex flex-wrap gap-2">
               <span className="eyebrow !text-white/80">{h.eyebrow}</span>
@@ -100,7 +100,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
 
       {/* Three ways in: VIYAR-style service cards */}
       <section className="wrap mt-3">
-        <ul className="grid gap-3 md:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-3 md:grid-cols-3">
           {[
             { href: `/${lang}/configurator`, title: h.home2.cfgCard, text: h.paths[2].title },
             { href: `/${lang}/collections`, title: h.home2.collCard, text: h.paths[1].title },
@@ -128,7 +128,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
       <section className="section">
         <div className="wrap">
           <h2 className="display h2 max-w-2xl">{h.pathsTitle}</h2>
-          <div className="mt-10 grid gap-3 md:grid-cols-3">
+          <div className="mt-10 grid grid-cols-1 gap-3 md:grid-cols-3">
             {h.paths.map((p, i) => (
               <Link key={p.title} href={pathHrefs[i]} className="group flex flex-col overflow-hidden rounded-[var(--radius-md)] bg-white transition-shadow hover:shadow-[0_22px_44px_-28px_rgba(0,0,0,.35)]">
                 <div className="relative m-2 aspect-[4/3] overflow-hidden rounded-[var(--radius-sm)] bg-cream">
@@ -164,7 +164,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
 
       {/* AI: the real assistant flow */}
       <section className="wrap">
-        <div className="grid items-center gap-10 rounded-[var(--radius-lg)] bg-walnut p-5 py-8 text-on-walnut sm:p-10 lg:grid-cols-12 lg:gap-12 lg:p-14">
+        <div className="grid grid-cols-1 items-center gap-10 rounded-[var(--radius-lg)] bg-walnut p-5 py-8 text-on-walnut sm:p-10 lg:grid-cols-12 lg:gap-12 lg:p-14">
           <div className="lg:col-span-5">
             <p className="eyebrow !text-white/80">{t.ai.title}</p>
             <h2 className="display h2 mt-5">{h.aiTitle}</h2>
@@ -202,7 +202,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
                     <li key={c} className="rounded-full border border-line bg-white px-3 py-1.5">{c}</li>
                   ))}
                 </ul>
-                <div className="mt-5 flex items-end justify-between gap-4 border-t border-line pt-4">
+                <div className="mt-5 flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-t border-line pt-4">
                   <p className="flex items-center gap-2 text-sm text-ok">
                     <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" strokeWidth="1.8" /></svg>
                     {demoErrors === 0 ? h.aiChecks : t.cfg.title}
@@ -220,7 +220,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
 
       {/* Decors */}
       <section className="section">
-        <div className="wrap grid gap-12 lg:grid-cols-12">
+        <div className="wrap grid grid-cols-1 gap-12 lg:grid-cols-12">
           <div className="lg:col-span-4">
             <h2 className="display h2">{h.decorsTitle}</h2>
             <p className="lead mt-6">{h.decorsText}</p>
@@ -249,7 +249,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
       <section className="section !pt-0">
         <div className="wrap">
           <h2 className="display h2">{h.valuesTitle}</h2>
-          <div className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-10 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {h.values.map((v) => (
               <div key={v.title} className="rounded-[var(--radius-md)] bg-white p-7">
                 <h3 className="text-2xl font-medium tracking-tight">{v.title}</h3>
@@ -264,7 +264,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
       <section className="section !pt-0">
         <div className="wrap">
           <h2 className="display h2">{h.processTitle}</h2>
-          <ol className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+          <ol className="mt-10 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
             {h.process.map((p, i) => (
               <li key={p} className="flex items-center gap-4 rounded-[var(--radius-md)] bg-white p-4 sm:min-h-44 sm:flex-col sm:items-start sm:justify-between sm:p-6">
                 <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-ink text-sm font-semibold text-white">{i + 1}</span>

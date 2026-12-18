@@ -92,9 +92,9 @@ export function AiAssistant({ lang, t }: { lang: Locale; t: Dict["ai"] }) {
         <h2 className="flex items-center gap-2 display text-2xl">
           <span className="inline-block h-2 w-2 rounded-full bg-oak" /> {t.title}
         </h2>
-        <div className="flex w-full rounded-full bg-cream p-1 text-sm sm:w-auto">
+        <div className="flex w-full rounded-full bg-cream p-1 text-[13px] sm:w-auto sm:text-sm">
           {(["describe", "photo", "chat"] as Mode[]).map((m) => (
-            <button key={m} onClick={() => setMode(m)} className={`flex-1 whitespace-nowrap rounded-full px-3 py-1.5 transition-colors ${mode === m ? "bg-white text-ink shadow-sm" : "text-muted hover:text-ink"}`}>
+            <button key={m} onClick={() => setMode(m)} className={`min-h-10 min-w-0 flex-1 whitespace-nowrap rounded-full px-2 transition-colors sm:px-3 ${mode === m ? "bg-white text-ink shadow-sm" : "text-muted hover:text-ink"}`}>
               {t[m]}
             </button>
           ))}

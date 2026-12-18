@@ -91,7 +91,7 @@ export function ProductForm({ lang, a, init, sections, supplierPrice, saved }: {
       <section className="rounded-[var(--radius-lg)] bg-white p-6">
         <h2 className="text-xs uppercase tracking-wide text-muted">{a.name}</h2>
         <p className="mt-1 text-sm text-muted">{init.isNew ? null : a.nameHint}</p>
-        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
           {LOCALES.map((l) => (
             <div key={l}>
               <label className="label" htmlFor={`n-${l}`}>{LANG_NAME[l]}</label>
@@ -101,7 +101,7 @@ export function ProductForm({ lang, a, init, sections, supplierPrice, saved }: {
         </div>
       </section>
 
-      <section className="grid gap-4 rounded-[var(--radius-lg)] bg-white p-6 sm:grid-cols-2">
+      <section className="grid grid-cols-1 gap-4 rounded-[var(--radius-lg)] bg-white p-6 sm:grid-cols-2">
         <div>
           <label className="label" htmlFor="p-price">{a.price}</label>
           <input id="p-price" name="price" defaultValue={init.price} inputMode="decimal" className="field tnum" required={init.isNew} />

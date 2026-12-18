@@ -9,11 +9,12 @@ export function LogoMark({ size = 32, tile = true }: { size?: number; tile?: boo
   );
 }
 
-export function Logo({ light = false }: { light?: boolean }) {
+/** `compact`: on the narrowest phones (under 380 px) only the mark shows, so the header fits. */
+export function Logo({ light = false, compact = false }: { light?: boolean; compact?: boolean }) {
   return (
     <span className={`flex items-center gap-2.5 ${light ? "text-white" : "text-ink"}`} translate="no">
       <LogoMark />
-      <span className="whitespace-nowrap text-[17px] font-semibold leading-none tracking-[-0.03em]">
+      <span className={`whitespace-nowrap text-[17px] font-semibold leading-none tracking-[-0.03em] ${compact ? "max-[379px]:hidden" : ""}`}>
         strojmebel<span className="text-[var(--oak)]">boed</span>
       </span>
     </span>

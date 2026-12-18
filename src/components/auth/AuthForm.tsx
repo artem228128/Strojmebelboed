@@ -34,7 +34,7 @@ export function AuthForm({ mode, lang, t }: { mode: "login" | "register"; lang: 
       <div>
         <div className="flex items-baseline justify-between gap-3">
           <label className="label" htmlFor="a-pass">{t.password}</label>
-          {mode === "login" && <Link href={`/${lang}/forgot`} className="text-xs text-muted underline-offset-4 hover:text-ink hover:underline">{t.forgot}</Link>}
+          {mode === "login" && <Link href={`/${lang}/forgot`} className="-my-3 inline-flex min-h-11 items-center text-xs text-muted underline-offset-4 hover:text-ink hover:underline">{t.forgot}</Link>}
         </div>
         <input
           id="a-pass"
