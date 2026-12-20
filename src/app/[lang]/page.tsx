@@ -391,7 +391,7 @@ async function CatalogBlocks({ lang }: { lang: Locale }) {
                 <span className="hidden sm:inline">{h.seeAll}</span> <Arrow />
               </Link>
             </div>
-            <ul className="no-scrollbar -mx-5 mt-8 grid snap-x snap-mandatory scroll-px-5 auto-cols-[minmax(200px,62%)] grid-flow-col gap-3 sm:auto-cols-[minmax(220px,1fr)] sm:gap-4 overflow-x-auto px-5 pb-2 sm:mx-0 sm:px-0 lg:auto-cols-[calc((100%-3*16px)/4)]">
+            <ul className="no-scrollbar -mx-5 -mb-8 mt-6 grid snap-x snap-mandatory scroll-px-5 auto-cols-[minmax(200px,62%)] grid-flow-col gap-3 sm:auto-cols-[minmax(220px,1fr)] sm:gap-4 overflow-x-auto px-5 pb-10 pt-2 sm:mx-0 sm:px-0 lg:auto-cols-[calc((100%-3*16px)/4)]">
               {popular.map((it) => (
                 <ItemCard key={it.sku} it={it} lang={lang} t={t.catalog} />
               ))}
