@@ -15,6 +15,7 @@ import { SendDialog } from "./SendDialog";
 import { SpecOutput } from "./SpecOutput";
 import { Select } from "@/components/ui/Select";
 import { Qty } from "@/components/catalog/Qty";
+import { Arrow } from "@/components/Arrow";
 import { lookOf } from "./Viewer";
 
 const Viewer = dynamic(() => import("./Viewer").then((m) => m.Viewer), {
@@ -142,19 +143,7 @@ export function Configurator({ lang, t, preset, initial, decor, project, materia
 
   return (
     <div className="wrap py-8">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="display text-4xl">{t.cfg.title}</h1>
-        <div className="flex flex-wrap justify-end gap-2">
-          <button onClick={save} className="btn-ghost">{savedFlash ? (
-              <span className="swap-in inline-flex items-center gap-1.5 text-ok">
-                <svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 10.5l4 4 8-9" /></svg>
-                {savedFlash === "cloud" ? t.acc.savedCloud : t.cfg.saved}
-              </span>
-            ) : t.cfg.save}</button>
-          <button onClick={exportJson} className="btn-ghost">{t.cfg.exportJson}</button>
-          <button onClick={() => setSendOpen(true)} className="btn-primary">{t.cfg.send}</button>
-        </div>
-      </div>
+      <h1 className="display mb-4 text-4xl">{t.cfg.title}</h1>
       <div className="no-scrollbar -mx-4 mb-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0">
         {(Object.keys(PRESETS) as (keyof typeof t.cfg.presets)[]).map((k) => (
           <button key={k} type="button" aria-pressed={c.type === k} onClick={() => s.replace(PRESETS[k])} className="chip press shrink-0 whitespace-nowrap">
@@ -177,7 +166,7 @@ export function Configurator({ lang, t, preset, initial, decor, project, materia
           </div>
         </div>
 
-        <div className="card min-w-0">
+        <div className="card flex min-w-0 flex-col lg:h-[640px]">
           <div className="no-scrollbar flex gap-1 overflow-x-auto border-b border-line p-1.5 text-sm" role="tablist">
             {(Object.keys(t.cfg.tabs) as Tab[]).map((k) => (
               <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`min-h-10 flex-1 whitespace-nowrap rounded-full px-3.5 transition-[background-color,color,transform] duration-150 active:scale-95 ${tab === k ? "bg-ink font-medium text-white" : "text-muted hover:bg-paper hover:text-ink"}`}>
@@ -185,7 +174,7 @@ export function Configurator({ lang, t, preset, initial, decor, project, materia
               </button>
             ))}
           </div>
-          <div key={tab} className="swap-in thin-scroll max-h-[580px] space-y-6 overflow-y-auto overscroll-contain p-5" role="tabpanel">
+          <div key={tab} className="swap-in thin-scroll max-h-[520px] min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain p-5 lg:max-h-none" role="tabpanel">
             {tab === "size" && (
               <>
                 {(kitchen ? (["width", "depth"] as const) : (["width", "height", "depth"] as const)).map((k) => (
@@ -292,6 +281,31 @@ export function Configurator({ lang, t, preset, initial, decor, project, materia
                 <Toggle label={t.cfg.lighting} value={c.lighting} onChange={(v) => s.set({ lighting: v })} />
               </>
             )}
+          </div>
+          <div className="space-y-2 border-t border-line p-3">
+            <button type="button" onClick={() => setSendOpen(true)} className="btn-primary btn-lg btn-arrow w-full !justify-between pl-6">
+              {t.cfg.send}
+              <span className="ar" aria-hidden><Arrow /></span>
+            </button>
+            <div className="flex gap-2">
+              <button type="button" onClick={save} className="btn-ghost min-w-0 flex-1 !px-3" aria-live="polite">
+                {savedFlash ? (
+                  <span className="swap-in inline-flex min-w-0 items-center gap-1.5 text-ok">
+                    <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0" aria-hidden><path d="M4 10.5l4 4 8-9" /></svg>
+                    <span className="truncate">{savedFlash === "cloud" ? t.acc.savedCloud : t.cfg.saved}</span>
+                  </span>
+                ) : (
+                  <>
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="shrink-0" aria-hidden><path d="M6 3h10l4 4v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" /><path d="M8 3v5h7V3M8 21v-6h8v6" /></svg>
+                    <span className="truncate">{t.cfg.save}</span>
+                  </>
+                )}
+              </button>
+              <button type="button" onClick={exportJson} className="btn-ghost shrink-0 !px-4 max-[379px]:!w-11 max-[379px]:!px-0">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="shrink-0" aria-hidden><path d="M12 4v11M7 10l5 5 5-5M5 19h14" /></svg>
+                <span className="max-[379px]:sr-only">{t.cfg.exportJson}</span>
+              </button>
+            </div>
           </div>
         </div>
       </div>
