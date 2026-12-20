@@ -61,6 +61,7 @@ body {
 
 h1, h2, h3 { text-wrap: balance; }
 p { text-wrap: pretty; }
+input, textarea { caret-color: var(--oak); }
 ::selection { background: color-mix(in oklab, var(--oak) 30%, transparent); }
 
 :focus-visible {
@@ -145,10 +146,21 @@ a:hover .arrow, button:hover .arrow { transform: translateX(3px); }
 .card-link {
   transition: transform 220ms var(--ease), box-shadow 220ms var(--ease), border-color 220ms var(--ease);
 }
-.card-link:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 22px 44px -28px rgba(0, 0, 0, 0.35);
+@media (hover: hover) {
+  .card-link:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 22px 44px -28px rgba(0, 0, 0, 0.35);
+  }
+  /* a picture eases in a little inside its frame */
+  .group:hover .zoom { transform: scale(1.03); }
+  /* the round arrow turns to point the way */
+  .group:hover .spin-arrow, .group\/cta:hover .spin-arrow { transform: rotate(45deg); }
 }
+.zoom { transition: transform 600ms var(--ease); }
+.spin-arrow { transition: transform 260ms var(--ease), background-color 200ms var(--ease), color 200ms var(--ease); }
+/* pressing a whole card answers the finger as a button does */
+.press { transition: transform 220ms var(--ease), box-shadow 220ms var(--ease); }
+.press:active { transform: scale(0.985); transition-duration: 100ms; }
 
 /* Forms */
 .field {

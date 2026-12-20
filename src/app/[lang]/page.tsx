@@ -53,11 +53,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
       <section className="wrap pt-4">
         <div className="relative grid grid-cols-1 overflow-hidden rounded-[var(--radius-lg)] bg-walnut text-white lg:min-h-[min(calc(100svh-140px),760px)] lg:grid-cols-12">
           <div className="relative z-10 flex flex-col justify-center p-6 pt-7 sm:p-10 lg:col-span-6 lg:p-14">
-            <div className="enter flex flex-wrap gap-2">
-              <span className="eyebrow !text-white/80">{h.eyebrow}</span>
-              <span className="eyebrow !hidden !border-white !bg-white !text-ink sm:!inline-flex">{h.home2.badge}</span>
-            </div>
-            <h1 className="display enter enter-2 mt-5 text-[clamp(34px,3.2vw+20px,68px)] sm:mt-6">{h.title}</h1>
+            <h1 className="display enter text-[clamp(34px,3.2vw+20px,68px)]">{h.title}</h1>
             <p className="enter enter-3 mt-4 max-w-md text-[16px] leading-relaxed text-white/65 sm:mt-6 sm:text-[17px]">{h.lead}</p>
             <div className="enter enter-4 mt-7 flex flex-col gap-2.5 sm:mt-9 sm:flex-row sm:flex-wrap sm:gap-3">
               <Link href={`/${lang}/configurator`} className="btn btn-light btn-lg btn-arrow">
@@ -86,13 +82,12 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
                 decoding="async"
                 className="absolute inset-0 h-full w-full scale-[1.04] object-cover object-[50%_58%] transition-transform duration-[1600ms] ease-out [animation:hero-in_1.6s_var(--ease)_both]"
               />
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" aria-hidden />
-              <Link href={`/${lang}/configurator`} className="absolute bottom-3 left-3 right-3 flex items-center justify-between gap-4 rounded-2xl bg-white/12 p-2.5 pl-4 sm:bottom-4 sm:left-4 sm:right-4 sm:p-3 sm:pl-4 text-white backdrop-blur-md transition-colors hover:bg-white/20 sm:right-auto sm:min-w-[300px]">
+              <Link href={`/${lang}/configurator`} className="press group/cta absolute bottom-3 left-3 right-3 flex items-center justify-between gap-4 rounded-2xl bg-white p-2.5 pl-4 text-ink shadow-[0_16px_40px_-18px_rgba(0,0,0,.55)] sm:bottom-4 sm:left-4 sm:right-auto sm:min-w-[300px] sm:p-3 sm:pl-4">
                 <span>
                   <span className="block text-sm font-medium">{h.home2.cfgCard}</span>
-                  <span className="block text-xs text-white/70">{h.facts[0]}</span>
+                  <span className="block text-xs text-muted">{h.facts[0]}</span>
                 </span>
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white text-ink" aria-hidden><Arrow diagonal /></span>
+                <span className="spin-arrow grid h-10 w-10 shrink-0 place-items-center rounded-full bg-ink text-white" aria-hidden><Arrow diagonal /></span>
               </Link>
             </div>
           </div>
@@ -108,12 +103,12 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
             { href: `/${lang}/studio`, title: h.home2.studioCard, text: h.paths[0].title },
           ].map((c) => (
             <li key={c.href}>
-              <Link href={c.href} className="group flex h-full items-center justify-between gap-4 rounded-[var(--radius-md)] bg-white p-5 transition-shadow hover:shadow-[0_18px_40px_-26px_rgba(0,0,0,.4)]">
+              <Link href={c.href} className="card-link press group flex h-full items-center justify-between gap-4 rounded-[var(--radius-md)] bg-white p-5">
                 <span>
                   <span className="block text-lg font-medium tracking-tight">{c.title}</span>
                   <span className="mt-0.5 block text-sm text-muted">{c.text}</span>
                 </span>
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-paper transition-transform duration-300 group-hover:rotate-45 group-hover:bg-ink group-hover:text-white" aria-hidden><Arrow diagonal /></span>
+                <span className="spin-arrow grid h-10 w-10 shrink-0 place-items-center rounded-full bg-paper transition-colors duration-200 group-hover:bg-ink group-hover:text-white" aria-hidden><Arrow diagonal /></span>
               </Link>
             </li>
           ))}
@@ -131,8 +126,9 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
           <h2 className="display h2 max-w-2xl">{h.pathsTitle}</h2>
           <div className="mt-10 grid grid-cols-1 gap-3 md:grid-cols-3">
             {h.paths.map((p, i) => (
-              <Link key={p.title} href={pathHrefs[i]} className="group flex flex-col overflow-hidden rounded-[var(--radius-md)] bg-white transition-shadow hover:shadow-[0_22px_44px_-28px_rgba(0,0,0,.35)]">
+              <Link key={p.title} href={pathHrefs[i]} className="card-link press group flex flex-col overflow-hidden rounded-[var(--radius-md)] bg-white">
                 <div className="relative m-2 aspect-[4/3] overflow-hidden rounded-[var(--radius-sm)] bg-cream">
+                  <div className="zoom absolute inset-0">
                   {i === 0 && <PlanSketch />}
                   {i === 1 && <PresetPreview preset="sideboard" ground="#ecebe7" margin={1.15} />}
                   {i === 2 && (
@@ -148,13 +144,13 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
                       price={eur.format(baseQuote.total)}
                     />
                   )}
-                  <span className="absolute left-3 top-3 rounded-full bg-white px-2.5 py-1 text-xs font-semibold">0{i + 1}</span>
+                  </div>
                 </div>
                 <div className="flex flex-1 flex-col p-6 pt-4">
                   <h3 className="text-xl font-medium tracking-tight">{p.title}</h3>
                   <p className="mt-2 flex-1 text-muted">{p.text}</p>
                   <span className="mt-6 inline-flex items-center gap-2 text-sm font-medium">
-                    {p.cta} <span className="arrow" aria-hidden>→</span>
+                    {p.cta} <span className="arrow" aria-hidden><Arrow /></span>
                   </span>
                 </div>
               </Link>
@@ -167,8 +163,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
       <section className="wrap">
         <div className="grid grid-cols-1 items-center gap-10 rounded-[var(--radius-lg)] bg-walnut p-5 py-8 text-on-walnut sm:p-10 lg:grid-cols-12 lg:gap-12 lg:p-14">
           <div className="lg:col-span-5">
-            <p className="eyebrow !text-white/80">{t.ai.title}</p>
-            <h2 className="display h2 mt-5">{h.aiTitle}</h2>
+            <h2 className="display h2">{h.aiTitle}</h2>
             <p className="mt-6 text-lg leading-relaxed text-on-walnut-muted">{h.aiText}</p>
             <Link href={`/${lang}/configurator`} className="btn btn-light btn-lg btn-arrow mt-9">
               {h.ctaPrimary} <span className="ar" aria-hidden><Arrow /></span>
@@ -250,11 +245,11 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
       <section className="section !pt-0">
         <div className="wrap">
           <h2 className="display h2">{h.valuesTitle}</h2>
-          <div className="mt-10 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-10 grid grid-cols-1 gap-x-10 sm:grid-cols-2 lg:mt-14 lg:grid-cols-4">
             {h.values.map((v) => (
-              <div key={v.title} className="rounded-[var(--radius-md)] bg-white p-7">
+              <div key={v.title} className="border-t border-ink/15 py-6 sm:py-8">
                 <h3 className="text-2xl font-medium tracking-tight">{v.title}</h3>
-                <p className="mt-3 text-muted">{v.text}</p>
+                <p className="mt-3 max-w-[34ch] text-muted">{v.text}</p>
               </div>
             ))}
           </div>
@@ -265,11 +260,13 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
       <section className="section !pt-0">
         <div className="wrap">
           <h2 className="display h2">{h.processTitle}</h2>
-          <ol className="mt-10 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+          <ol className="relative mt-10 grid grid-cols-1 gap-6 rounded-[var(--radius-lg)] bg-white p-6 sm:p-8 lg:mt-14 lg:grid-cols-6 lg:gap-4 lg:p-10">
+            {/* the line that joins the steps: down the left on phones, across on desktop */}
+            <span className="absolute bottom-11 left-[43px] top-11 w-px bg-line sm:left-[51px] lg:bottom-auto lg:left-[60px] lg:right-[calc(20px_+_(100%_-_160px)/6)] lg:top-[59px] lg:h-px lg:w-auto" aria-hidden />
             {h.process.map((p, i) => (
-              <li key={p} className="flex items-center gap-4 rounded-[var(--radius-md)] bg-white p-4 sm:min-h-44 sm:flex-col sm:items-start sm:justify-between sm:p-6">
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-ink text-sm font-semibold text-white">{i + 1}</span>
-                <p className="font-medium sm:mt-6">{p}</p>
+              <li key={p} className="relative flex items-center gap-4 lg:flex-col lg:items-start lg:gap-5">
+                <span className={`tnum grid h-10 w-10 shrink-0 place-items-center rounded-full text-sm font-semibold ring-[6px] ring-white ${i === 0 ? "bg-ink text-white" : "border border-line bg-paper text-ink"}`}>{i + 1}</span>
+                <p className="font-medium leading-snug lg:pr-2">{p}</p>
               </li>
             ))}
           </ol>
@@ -372,7 +369,7 @@ async function CatalogBlocks({ lang }: { lang: Locale }) {
           </div>
           <ul className="mt-10 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
             {sections.map((s) => (
-              <li key={s.id} className="group relative overflow-hidden rounded-[var(--radius-md)] bg-white p-2">
+              <li key={s.id} className="card-link group relative overflow-hidden rounded-[var(--radius-md)] bg-white p-2">
                 {s.sample ? <ItemImage item={s.sample} className="aspect-square rounded-[var(--radius-sm)]" /> : <div className="aspect-square rounded-[var(--radius-sm)] bg-cream" />}
                 <div className="px-2 pb-2 pt-3">
                   <h3 className="line-clamp-2 text-[15px] font-medium leading-snug">
@@ -391,7 +388,7 @@ async function CatalogBlocks({ lang }: { lang: Locale }) {
             <div className="flex items-end justify-between gap-4">
               <h2 className="display h2">{h.popularTitle}</h2>
               <Link href={`/${lang}/catalog/all?stock=1`} className="btn btn-ghost shrink-0 !px-4" aria-label={h.seeAll}>
-                <span className="hidden sm:inline">{h.seeAll}</span> →
+                <span className="hidden sm:inline">{h.seeAll}</span> <Arrow />
               </Link>
             </div>
             <ul className="no-scrollbar -mx-5 mt-8 grid snap-x snap-mandatory scroll-px-5 auto-cols-[minmax(200px,62%)] grid-flow-col gap-3 sm:auto-cols-[minmax(220px,1fr)] sm:gap-4 overflow-x-auto px-5 pb-2 sm:mx-0 sm:px-0 lg:auto-cols-[calc((100%-3*16px)/4)]">
