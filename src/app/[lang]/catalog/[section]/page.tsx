@@ -8,6 +8,7 @@ import { PendingArea, PendingLink, PendingProvider } from "@/components/catalog/
 import { CardSkeleton, ListingSkeleton } from "@/components/catalog/Skeletons";
 import { ScrollToCurrent } from "@/components/catalog/ScrollToCurrent";
 import { SortSelect } from "@/components/catalog/SortSelect";
+import { Arrow } from "@/components/Arrow";
 import { LOCALES, getDict, isLocale, type Locale } from "@/i18n/dict";
 import { facetSkip } from "@/lib/catalog/i18n";
 import { SORTS, SPEC_SEP, getItems, parseQuery, runQuery, sectionsOf, type Query } from "@/lib/catalog/source";
@@ -170,10 +171,10 @@ async function Body({ params, searchParams }: { params: Promise<{ lang: string; 
 
         <div id="listing-top" className="min-w-0 scroll-mt-24 lg:col-span-9">
           <div className="flex flex-wrap items-center gap-3">
-            <form action={base} className="flex min-w-0 flex-1 gap-2" role="search">
+            <form action={base} className="flex min-w-0 flex-1 gap-2 rounded-full border border-line bg-white p-1.5 transition-[border-color,box-shadow] duration-200 focus-within:border-ink focus-within:shadow-[0_0_0_4px_rgb(15_15_15/.08)]" role="search">
               {query.sub && <input type="hidden" name="sub" value={query.sub} />}
               <label htmlFor="list-q" className="sr-only">{t.searchLabel}</label>
-              <input id="list-q" name="q" type="search" defaultValue={query.q} placeholder={t.search} autoComplete="off" className="field min-w-0" />
+              <input id="list-q" name="q" type="search" defaultValue={query.q} placeholder={t.search} autoComplete="off" className="min-w-0 flex-1 bg-transparent pl-4 text-[15px] focus:outline-none focus-visible:outline-none" />
               <button type="submit" className="btn-primary">{t.searchLabel}</button>
             </form>
           </div>
@@ -183,15 +184,21 @@ async function Body({ params, searchParams }: { params: Promise<{ lang: string; 
           </div>
           <PendingArea
             skeleton={
-              <ul className="mt-11 grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-4 xl:grid-cols-4" aria-hidden>
+              <ul className="mt-5 grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4" aria-hidden>
                 {Array.from({ length: 8 }, (_, i) => <CardSkeleton key={i} />)}
               </ul>
             }
           >
             {res.total === 0 ? (
-              <p className="mt-6 rounded-[var(--radius-md)] bg-white p-10 text-center text-muted">{t.empty}</p>
+              <div className="mt-6 flex flex-col items-center gap-5 rounded-[var(--radius-md)] bg-white px-6 py-14 text-center">
+                <span className="grid h-12 w-12 place-items-center rounded-full bg-paper text-muted" aria-hidden>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="11" cy="11" r="6.5" /><path d="M20 20l-4.2-4.2" /></svg>
+                </span>
+                <p className="max-w-sm text-muted">{t.empty}</p>
+                {filters.resetHref && <PendingLink href={filters.resetHref} className="btn-ghost">{t.reset}</PendingLink>}
+              </div>
             ) : (
-              <ul className="mt-5 grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-4 xl:grid-cols-4">
+              <ul className="mt-5 grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
                 {res.items.map((it) => (
                   <ItemCard key={it.sku} it={it} lang={lang} t={t} />
                 ))}
@@ -199,17 +206,17 @@ async function Body({ params, searchParams }: { params: Promise<{ lang: string; 
             )}
             {res.pages > 1 && (
               <nav aria-label="Pagination" className="mt-10 flex flex-wrap items-center justify-center gap-2">
-                {res.page > 1 && <PendingLink toTop href={href(base, query, { page: String(res.page - 1) })} className="btn-ghost" aria-label="Previous">←</PendingLink>}
+                {res.page > 1 && <PendingLink toTop href={href(base, query, { page: String(res.page - 1) })} className="btn-ghost !h-11 !w-11 !p-0" aria-label="Previous"><span className="rotate-180"><Arrow /></span></PendingLink>}
                 {pageList(res.page, res.pages).map((p, i) =>
                   p === 0 ? (
                     <span key={`gap${i}`} className="px-1 text-muted">…</span>
                   ) : (
-                    <PendingLink toTop key={p} href={href(base, query, { page: p > 1 ? String(p) : null })} aria-current={p === res.page ? "page" : undefined} className={`tnum grid h-11 min-w-11 place-items-center rounded-full border px-3 text-sm ${p === res.page ? "border-ink bg-ink text-white" : "border-line bg-white hover:border-ink/40"}`}>
+                    <PendingLink toTop key={p} href={href(base, query, { page: p > 1 ? String(p) : null })} aria-current={p === res.page ? "page" : undefined} className={`tnum grid h-11 min-w-11 place-items-center rounded-full border px-3 text-sm transition-[border-color,transform] duration-150 active:scale-95 ${p === res.page ? "border-ink bg-ink text-white" : "border-line bg-white hover:border-ink/40"}`}>
                       {p}
                     </PendingLink>
                   ),
                 )}
-                {res.page < res.pages && <PendingLink toTop href={href(base, query, { page: String(res.page + 1) })} className="btn-ghost" aria-label="Next">→</PendingLink>}
+                {res.page < res.pages && <PendingLink toTop href={href(base, query, { page: String(res.page + 1) })} className="btn-ghost !h-11 !w-11 !p-0" aria-label="Next"><Arrow /></PendingLink>}
               </nav>
             )}
           </PendingArea>

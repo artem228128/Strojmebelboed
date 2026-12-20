@@ -4,9 +4,9 @@ const Bar = ({ className = "" }: { className?: string }) => <div className={`ske
 
 export function CardSkeleton() {
   return (
-    <li className="flex flex-col" aria-hidden>
-      <Bar className="aspect-square !rounded-[var(--radius-sm)]" />
-      <div className="px-1 pt-3">
+    <li className="flex flex-col rounded-[var(--radius-md)] bg-white p-1.5 sm:p-2" aria-hidden>
+      <Bar className="skel-on-white aspect-square !rounded-[var(--radius-sm)]" />
+      <div className="px-1.5 pb-1 pt-3 sm:px-2 sm:pb-1.5">
         <Bar className="h-3.5 w-[92%]" />
         <Bar className="mt-2 h-3.5 w-[64%]" />
         <Bar className="mt-3 h-3 w-[45%]" />
