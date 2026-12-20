@@ -6,6 +6,7 @@ import type { Dict, Locale } from "@/i18n/dict";
 import { useCart, useCartHydrated, useCartUI } from "@/lib/catalog/cart";
 import type { CartItem } from "@/lib/catalog/types";
 import { ItemImage } from "./ItemImage";
+import { Qty } from "./Qty";
 import { Arrow } from "@/components/Arrow";
 
 type T = Dict["catalog"];
@@ -62,7 +63,7 @@ function CartDrawer({ lang, t }: { lang: Locale; t: T }) {
 
   return (
     <div className={`fixed inset-0 z-[70] ${open ? "" : "pointer-events-none"}`} inert={!open}>
-      <div onClick={close} className={`absolute inset-0 bg-ink/40 backdrop-blur-[2px] transition-opacity duration-300 ${open ? "opacity-100" : "opacity-0"}`} aria-hidden />
+      <div onClick={close} className={`absolute inset-0 bg-ink/40 transition-opacity duration-300 ${open ? "opacity-100" : "opacity-0"}`} aria-hidden />
       <aside
         id="cart-drawer"
         role="dialog"
@@ -74,7 +75,7 @@ function CartDrawer({ lang, t }: { lang: Locale; t: T }) {
           <h2 id="cart-drawer-title" className="display text-3xl">
             {t.cartTitle} {count > 0 && <sup className="tnum align-super text-base font-medium text-muted">{count}</sup>}
           </h2>
-          <button ref={closeBtn} type="button" onClick={close} aria-label={t.drawer.close} className="grid h-11 w-11 place-items-center rounded-full bg-white transition-colors hover:bg-[#e9e9e6]">
+          <button ref={closeBtn} type="button" onClick={close} aria-label={t.drawer.close} className="grid h-11 w-11 place-items-center rounded-full bg-white transition-[background-color,transform] duration-150 hover:bg-[#e9e9e6] active:scale-90">
             <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden><path d="M5 5l10 10M15 5L5 15" /></svg>
           </button>
         </header>
@@ -95,18 +96,14 @@ function CartDrawer({ lang, t }: { lang: Locale; t: T }) {
                   <ItemImage item={thumb(l.item)} className="h-20 w-20 shrink-0 rounded-[var(--radius-sm)] border border-line" />
                   <div className="flex min-w-0 flex-1 flex-col">
                     <div className="flex items-start gap-2">
-                      <Link href={`/${lang}/catalog/p/${l.sku}`} className="line-clamp-2 min-w-0 flex-1 text-sm font-medium leading-snug hover:underline">{l.item.name}</Link>
-                      <button type="button" onClick={() => remove(l.sku)} aria-label={`${t.remove}: ${l.item.name}`} className="-mr-1 -mt-1 grid h-8 w-8 shrink-0 place-items-center rounded-full text-muted transition-colors hover:bg-paper hover:text-ink">
+                      <Link href={`/${lang}/catalog/p/${l.sku}`} className="link line-clamp-2 min-w-0 flex-1 text-sm font-medium leading-snug">{l.item.name}</Link>
+                      <button type="button" onClick={() => remove(l.sku)} aria-label={`${t.remove}: ${l.item.name}`} className="-mr-1 -mt-1 grid h-8 w-8 shrink-0 place-items-center rounded-full text-muted transition-[background-color,color,transform] duration-150 hover:bg-paper hover:text-[#9c3b2b] active:scale-90">
                         <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden><path d="M4 6h12M8 6V4.5h4V6M6 6l.7 10h6.6L14 6" /></svg>
                       </button>
                     </div>
                     <p className="tnum mt-0.5 text-xs text-muted">{eur(l.item.price)} / {l.item.unit}</p>
                     <div className="mt-auto flex items-center justify-between gap-2 pt-2">
-                      <div className="flex items-center rounded-full border border-line">
-                        <button type="button" onClick={() => (l.qty > 1 ? setQty(l.sku, l.qty - 1) : remove(l.sku))} aria-label={t.drawer.decrease} className="grid h-8 w-8 place-items-center rounded-full hover:bg-paper">−</button>
-                        <span className="tnum w-8 text-center text-sm font-medium" aria-live="polite">{l.qty}</span>
-                        <button type="button" onClick={() => setQty(l.sku, l.qty + 1)} aria-label={t.drawer.increase} className="grid h-8 w-8 place-items-center rounded-full hover:bg-paper">+</button>
-                      </div>
+                      <Qty size="sm" value={l.qty} onChange={(n) => setQty(l.sku, n)} labels={{ qty: t.qty, dec: t.drawer.decrease, inc: t.drawer.increase }} />
                       <p className="tnum text-[15px] font-semibold">{eur(l.item.price * l.qty)}</p>
                     </div>
                   </div>
@@ -163,7 +160,7 @@ function AddedToast({ lang, t }: { lang: Locale; t: T }) {
             <p className="mt-1 line-clamp-2 text-sm font-medium leading-snug">{toast.item.name}</p>
             <div className="mt-2 flex items-center justify-between gap-3">
               <p className="tnum text-sm text-white/70">{eur(toast.item.price)}</p>
-              <button type="button" onClick={openCart} className="shrink-0 rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-ink transition-colors hover:bg-[#e9e9e6]">
+              <button type="button" onClick={openCart} className="min-h-9 shrink-0 rounded-full bg-white px-3.5 text-xs font-semibold text-ink transition-[background-color,transform] duration-150 hover:bg-[#e9e9e6] active:scale-95">
                 {t.drawer.openCart}
               </button>
             </div>
