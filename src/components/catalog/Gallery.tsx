@@ -61,14 +61,14 @@ export function Gallery({ images, alt }: { images: string[]; alt: string }) {
                 type="button"
                 onClick={() => go(active + (d === "next" ? 1 : -1))}
                 aria-label={d === "next" ? "Next photo" : "Previous photo"}
-                className={`absolute top-1/2 hidden h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-ink shadow-[0_8px_20px_-10px_rgba(0,0,0,.4)] backdrop-blur transition-opacity hover:bg-white sm:grid sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100 ${d === "next" ? "right-3" : "left-3"}`}
+                className={`absolute top-1/2 hidden h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-white text-ink shadow-[0_8px_20px_-10px_rgba(0,0,0,.4)] transition-[opacity,transform] duration-200 active:scale-95 sm:grid sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100 ${d === "next" ? "right-3" : "left-3"}`}
               >
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
                   <path d={d === "next" ? "M9 6l6 6-6 6" : "M15 6l-6 6 6 6"} />
                 </svg>
               </button>
             ))}
-            <span className="tnum absolute right-3 top-3 rounded-full bg-white/90 px-2.5 py-1 text-xs font-medium backdrop-blur" aria-hidden>
+            <span className="tnum absolute right-3 top-3 rounded-full bg-white px-2.5 py-1 text-xs font-medium" aria-hidden>
               {active + 1} / {n}
             </span>
             <div className="absolute inset-x-0 bottom-3 flex justify-center gap-1.5 sm:hidden" aria-hidden>
@@ -89,7 +89,7 @@ export function Gallery({ images, alt }: { images: string[]; alt: string }) {
                 onClick={() => go(i)}
                 aria-label={`${i + 1} / ${n}`}
                 aria-current={i === active ? "true" : undefined}
-                className={`tile relative block h-20 w-20 overflow-hidden transition-opacity after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:border-2 after:transition-colors ${i === active ? "after:border-ink" : "opacity-70 after:border-transparent hover:opacity-100"}`}
+                className={`tile relative block h-20 w-20 overflow-hidden rounded-[var(--radius-sm)] transition-opacity after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:border-2 after:transition-colors ${i === active ? "after:border-ink" : "opacity-70 after:border-transparent hover:opacity-100"}`}
               >
                 <LoadImg src={src} alt="" width={160} height={160} loading="lazy" className="h-full w-full object-contain p-1.5 mix-blend-multiply" />
               </button>
