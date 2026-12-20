@@ -1,5 +1,6 @@
 "use client";
 import { useMemo, useState } from "react";
+import { Select } from "@/components/ui/Select";
 import type { Board, Group, MaterialSet } from "@/lib/configurator/materials";
 import type { Dict } from "@/i18n/dict";
 
@@ -117,12 +118,9 @@ export function DecorPicker({ m, label, usage, value, onChange, t, lang }: { m: 
                 </button>
               ))}
             {brands.length > 1 && (
-              <select value={brand} onChange={(e) => (setBrand(e.target.value), reset())} aria-label={t.mat.allBrands} className="min-h-9 rounded-full border border-line bg-white px-3 text-[13px]">
-                <option value="">{t.mat.allBrands}</option>
-                {brands.map((b) => (
-                  <option key={b} value={b}>{b}</option>
-                ))}
-              </select>
+              <div className="w-auto min-w-[150px]">
+                <Select size="sm" label={t.mat.allBrands} value={brand} options={[{ value: "", label: t.mat.allBrands }, ...brands.map((b) => ({ value: b, label: b }))]} onChange={(v) => (setBrand(v), reset())} className="!rounded-full" />
+              </div>
             )}
             <label className="ml-auto inline-flex min-h-9 cursor-pointer items-center gap-2 text-[13px] text-muted">
               <input type="checkbox" checked={stock} onChange={(e) => (setStock(e.target.checked), reset())} className="h-4 w-4 accent-[var(--ink)]" />

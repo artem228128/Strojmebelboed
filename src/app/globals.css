@@ -160,6 +160,29 @@ a:hover .arrow, button:hover .arrow { transform: translateX(3px); }
 /* a filtered list settles in instead of snapping */
 @keyframes swap-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .swap-in { animation: swap-in 320ms var(--ease) both; }
+
+/* Dropdown lists grow from the control they belong to */
+@keyframes pop-down { from { opacity: 0; transform: translateY(-4px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes pop-up { from { opacity: 0; transform: translateY(4px) scale(.98); } to { opacity: 1; transform: none; } }
+.pop-down { transform-origin: top center; animation: pop-down 160ms var(--ease) both; }
+.pop-up { transform-origin: bottom center; animation: pop-up 160ms var(--ease) both; }
+
+/* Range slider: ink track filled up to the thumb (--p is the filled share, 0-100%) */
+.range { -webkit-appearance: none; appearance: none; width: 100%; height: 28px; background: transparent; cursor: pointer; }
+.range::-webkit-slider-runnable-track { height: 4px; border-radius: 999px; background: linear-gradient(var(--ink), var(--ink)) 0 / var(--p, 0%) 100% no-repeat, var(--line); }
+.range::-moz-range-track { height: 4px; border-radius: 999px; background: var(--line); }
+.range::-moz-range-progress { height: 4px; border-radius: 999px; background: var(--ink); }
+.range::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; margin-top: -8px; border-radius: 999px; background: var(--white); border: 2px solid var(--ink); box-shadow: 0 2px 6px rgb(0 0 0 / .18); transition: transform 150ms var(--ease); }
+.range::-moz-range-thumb { width: 16px; height: 16px; border-radius: 999px; background: var(--white); border: 2px solid var(--ink); box-shadow: 0 2px 6px rgb(0 0 0 / .18); transition: transform 150ms var(--ease); }
+.range:hover::-webkit-slider-thumb { transform: scale(1.1); }
+.range:active::-webkit-slider-thumb { transform: scale(1.2); }
+.range:active::-moz-range-thumb { transform: scale(1.2); }
+.range:focus-visible { outline: none; }
+.range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px rgb(15 15 15 / .15); }
+
+/* Number fields without the browser spin buttons (the steppers do that job) */
+.no-spin::-webkit-outer-spin-button, .no-spin::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.no-spin { -moz-appearance: textfield; appearance: textfield; }
 .spin-arrow { transition: transform 260ms var(--ease), background-color 200ms var(--ease), color 200ms var(--ease); }
 /* pressing a whole card answers the finger as a button does */
 .press { transition: transform 220ms var(--ease), box-shadow 220ms var(--ease); }

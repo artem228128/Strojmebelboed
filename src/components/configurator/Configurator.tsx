@@ -13,6 +13,8 @@ import { DecorPicker } from "./DecorPicker";
 import { HardwarePicker } from "./HardwarePicker";
 import { SendDialog } from "./SendDialog";
 import { SpecOutput } from "./SpecOutput";
+import { Select } from "@/components/ui/Select";
+import { Qty } from "@/components/catalog/Qty";
 import { lookOf } from "./Viewer";
 
 const Viewer = dynamic(() => import("./Viewer").then((m) => m.Viewer), {
@@ -110,6 +112,8 @@ export function Configurator({ lang, t, preset, initial, decor, project, materia
   );
   const unit = (u: string) => UNIT[u]?.[lang] ?? u;
   const hasErrors = issues.some((i) => i.level === "error");
+  const steps = (label: string) => ({ qty: label, dec: t.catalog.drawer.decrease, inc: t.catalog.drawer.increase });
+  const fillOptions = (list: readonly string[]) => list.map((f) => ({ value: f, label: t.cfg.fills[f as keyof typeof t.cfg.fills] }));
 
   if (!mounted) return <div className="h-[70vh] animate-pulse bg-cream" />;
 
@@ -141,14 +145,19 @@ export function Configurator({ lang, t, preset, initial, decor, project, materia
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <h1 className="display text-4xl">{t.cfg.title}</h1>
         <div className="flex flex-wrap justify-end gap-2">
-          <button onClick={save} className="btn-ghost">{savedFlash ? `✓ ${savedFlash === "cloud" ? t.acc.savedCloud : t.cfg.saved}` : t.cfg.save}</button>
+          <button onClick={save} className="btn-ghost">{savedFlash ? (
+              <span className="swap-in inline-flex items-center gap-1.5 text-ok">
+                <svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 10.5l4 4 8-9" /></svg>
+                {savedFlash === "cloud" ? t.acc.savedCloud : t.cfg.saved}
+              </span>
+            ) : t.cfg.save}</button>
           <button onClick={exportJson} className="btn-ghost">{t.cfg.exportJson}</button>
           <button onClick={() => setSendOpen(true)} className="btn-primary">{t.cfg.send}</button>
         </div>
       </div>
       <div className="no-scrollbar -mx-4 mb-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0">
         {(Object.keys(PRESETS) as (keyof typeof t.cfg.presets)[]).map((k) => (
-          <button key={k} onClick={() => s.replace(PRESETS[k])} className={`chip shrink-0 whitespace-nowrap ${c.type === k ? "!border-ink !bg-ink !text-white" : ""}`}>
+          <button key={k} type="button" aria-pressed={c.type === k} onClick={() => s.replace(PRESETS[k])} className="chip press shrink-0 whitespace-nowrap">
             {t.cfg.presets[k]}
           </button>
         ))}
@@ -158,25 +167,25 @@ export function Configurator({ lang, t, preset, initial, decor, project, materia
         <div className="relative h-[52svh] min-h-[340px] min-w-0 overflow-hidden rounded-[var(--radius-lg)] bg-[#efe9e0] lg:h-[640px]">
           <Viewer config={c} looks={looks} doorsOpen={doorsOpen} />
           {c.doors !== "none" && (
-            <button onClick={() => setDoorsOpen(!doorsOpen)} className="absolute left-4 top-4 btn-ghost !min-h-10 bg-white/90 backdrop-blur">
+            <button onClick={() => setDoorsOpen(!doorsOpen)} className="btn-ghost absolute left-4 top-4 !min-h-10 shadow-[0_8px_20px_-12px_rgba(0,0,0,.35)]">
               {doorsOpen ? t.cfg.showDoors : t.cfg.hideDoors}
             </button>
           )}
-          <div className="absolute bottom-4 left-4 rounded-[var(--radius-md)] border border-line bg-white/90 px-4 py-2.5 backdrop-blur">
+          <div className="absolute bottom-4 left-4 rounded-[var(--radius-md)] bg-white px-4 py-2.5 shadow-[0_12px_30px_-16px_rgba(0,0,0,.35)]">
             <div className="text-xs text-muted">{t.cfg.total}</div>
             <div className="tnum text-2xl font-semibold tracking-tight sm:text-3xl">{eur(q.total, lang)}</div>
           </div>
         </div>
 
         <div className="card min-w-0">
-          <div className="no-scrollbar flex overflow-x-auto border-b border-line text-sm">
+          <div className="no-scrollbar flex gap-1 overflow-x-auto border-b border-line p-1.5 text-sm" role="tablist">
             {(Object.keys(t.cfg.tabs) as Tab[]).map((k) => (
-              <button key={k} onClick={() => setTab(k)} className={`flex-1 whitespace-nowrap px-3 py-3 ${tab === k ? "border-b-2 border-oak font-medium" : "text-muted"}`}>
+              <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`min-h-10 flex-1 whitespace-nowrap rounded-full px-3.5 transition-[background-color,color,transform] duration-150 active:scale-95 ${tab === k ? "bg-ink font-medium text-white" : "text-muted hover:bg-paper hover:text-ink"}`}>
                 {t.cfg.tabs[k]}
               </button>
             ))}
           </div>
-          <div className="max-h-[580px] space-y-5 overflow-y-auto p-5">
+          <div key={tab} className="swap-in thin-scroll max-h-[580px] space-y-6 overflow-y-auto overscroll-contain p-5" role="tabpanel">
             {tab === "size" && (
               <>
                 {(kitchen ? (["width", "depth"] as const) : (["width", "height", "depth"] as const)).map((k) => (
@@ -189,54 +198,52 @@ export function Configurator({ lang, t, preset, initial, decor, project, materia
                   <div key={key} className="space-y-4">
                     {sides.length > 1 && <div className="font-medium">{label}</div>}
                     <Slider label={t.cfg.sideLength} unit={t.cfg.mm} value={run.length} min={1200} max={4000} step={10} onChange={(v) => set({ length: v })} />
-                    <div>
-                      <span className="label">{t.cfg.sideModules}</span>
-                      <div className="flex items-center gap-3">
-                        <button className="btn-ghost px-3 py-1" onClick={() => set({ sections: run.sections.slice(0, -1) })} disabled={run.sections.length <= 1}>−</button>
-                        <span className="w-6 text-center">{run.sections.length}</span>
-                        <button className="btn-ghost px-3 py-1" onClick={() => set({ sections: [...run.sections, { fill: "shelves", shelves: 1, drawers: 0 }] })} disabled={run.sections.length >= LIMITS.sections[1]}>+</button>
-                        <span className="text-xs text-muted">≈ {Math.round((run.length - c.depth - (run.sections.length + 1) * 18) / run.sections.length)} {t.cfg.mm}</span>
-                      </div>
-                    </div>
+                    <Row label={t.cfg.sideModules} hint={`≈ ${Math.round((run.length - c.depth - (run.sections.length + 1) * 18) / run.sections.length)} ${t.cfg.mm}`}>
+                      <Qty size="sm" min={1} max={LIMITS.sections[1]} value={run.sections.length} labels={steps(t.cfg.sideModules)} onChange={(n) => set({ sections: n < run.sections.length ? run.sections.slice(0, n) : [...run.sections, ...Array.from({ length: n - run.sections.length }, () => ({ fill: "shelves" as const, shelves: 1, drawers: 0 }))] })} />
+                    </Row>
                   </div>
                 ))}
                 {kitchen && <Toggle label={t.cfg.upper} value={c.upper !== false} onChange={(v) => s.set({ upper: v })} />}
                 {kitchen && <p className="text-xs text-muted">{t.cfg.kitchenNote}</p>}
-                <div>
-                  <span className="label">{t.cfg.sections}</span>
-                  <div className="flex items-center gap-3">
-                    <button className="btn-ghost px-3 py-1" onClick={() => s.removeSection(c.sections.length - 1)} disabled={c.sections.length <= (wing2 ? 2 : 1)}>−</button>
-                    <span className="w-6 text-center">{c.sections.length}</span>
-                    <button className="btn-ghost px-3 py-1" onClick={s.addSection} disabled={c.sections.length >= LIMITS.sections[1]}>+</button>
-                    <span className="text-xs text-muted">≈ {Math.round((c.width - (c.sections.length + 1) * 18) / c.sections.length)} {t.cfg.mm}</span>
-                  </div>
-                </div>
+                <Row label={t.cfg.sections} hint={`≈ ${Math.round((c.width - (c.sections.length + 1) * 18) / c.sections.length)} ${t.cfg.mm}`}>
+                  <Qty
+                    size="sm"
+                    min={wing2 ? 2 : 1}
+                    max={LIMITS.sections[1]}
+                    value={c.sections.length}
+                    labels={steps(t.cfg.sections)}
+                    onChange={(n) => {
+                      const st = useConfigurator.getState();
+                      for (let k = c.sections.length; k < n; k++) st.addSection();
+                      for (let k = c.sections.length; k > n; k--) st.removeSection(k - 1);
+                    }}
+                  />
+                </Row>
               </>
             )}
             {tab === "layout" &&
               c.sections.map((sec, i) => (
-                <div key={i} className="rounded-[var(--radius-sm)] border border-line p-3">
-                  <div className="mb-2 flex items-center justify-between">
-                    <span className="font-medium">{kitchen ? t.cfg.module : t.cfg.section} {i + 1}</span>
+                <div key={i} className="rounded-[var(--radius-md)] border border-line p-3.5">
+                  <div className="mb-3 flex items-center justify-between gap-3">
+                    <span className="flex items-center gap-2.5 font-medium">
+                      <span className="tnum grid h-6 min-w-6 place-items-center rounded-full bg-paper px-1.5 text-xs font-semibold">{i + 1}</span>
+                      {kitchen ? t.cfg.module : t.cfg.section}
+                    </span>
                     {c.sections.length > (wing2 ? 2 : 1) && (
-                      <button onClick={() => s.removeSection(i)} className="text-xs text-muted hover:text-[#9c3b2b]">{t.cfg.remove}</button>
+                      <button type="button" onClick={() => s.removeSection(i)} className="-mr-1.5 rounded-full px-2.5 py-1.5 text-xs text-muted transition-colors hover:bg-[#f6e6e1] hover:text-[#9c3b2b]">{t.cfg.remove}</button>
                     )}
                   </div>
                   {corners.includes(i) ? (
                     <p className="text-xs text-muted">{t.cfg.cornerNote}</p>
                   ) : (
-                  <select className="field" value={sec.fill} onChange={(e) => s.setSection(i, { fill: e.target.value as typeof sec.fill, drawers: e.target.value.startsWith("drawers") && !sec.drawers ? 3 : sec.drawers, shelves: sec.shelves || 3 })}>
-                    {(kitchen ? KITCHEN_FILLS : FILLS).map((f) => (
-                      <option key={f} value={f}>{t.cfg.fills[f]}</option>
-                    ))}
-                  </select>
+                  <Select label={`${kitchen ? t.cfg.module : t.cfg.section} ${i + 1}`} value={sec.fill} options={fillOptions(kitchen ? KITCHEN_FILLS : FILLS)} onChange={(v) => s.setSection(i, { fill: v as typeof sec.fill, drawers: v.startsWith("drawers") && !sec.drawers ? 3 : sec.drawers, shelves: sec.shelves || 3 })} />
                   )}
                   {!corners.includes(i) && (
-                  <div className="mt-2 grid grid-cols-2 gap-2">
+                  <div className="mt-3 space-y-2 empty:hidden">
                     {!FIXED_FILLS.includes(sec.fill) && (
-                      <Counter label={t.cfg.shelves} value={sec.shelves} min={0} max={LIMITS.shelves[1]} onChange={(v) => s.setSection(i, { shelves: v })} />
+                      <Row label={t.cfg.shelves}><Qty size="sm" min={0} max={LIMITS.shelves[1]} value={sec.shelves} labels={steps(t.cfg.shelves)} onChange={(v) => s.setSection(i, { shelves: v })} /></Row>
                     )}
-                    {sec.fill.startsWith("drawers") && <Counter label={t.cfg.drawers} value={sec.drawers} min={1} max={LIMITS.drawers[1]} onChange={(v) => s.setSection(i, { drawers: v })} />}
+                    {sec.fill.startsWith("drawers") && <Row label={t.cfg.drawers}><Qty size="sm" min={1} max={LIMITS.drawers[1]} value={sec.drawers} labels={steps(t.cfg.drawers)} onChange={(v) => s.setSection(i, { drawers: v })} /></Row>}
                   </div>
                   )}
                 </div>
@@ -245,20 +252,19 @@ export function Configurator({ lang, t, preset, initial, decor, project, materia
               sides.map(({ key, label, run, set }, k) => {
                 const first = c.sections.length + sides.slice(0, k).reduce((a, x) => a + x.run.sections.length, 0);
                 return [
-                  <div key={`h${key}`} className="pt-1 font-medium">{label}</div>,
+                  <div key={`h${key}`} className="pt-2 text-sm font-semibold uppercase tracking-wider text-muted">{label}</div>,
                   ...run.sections.map((sec, i) => {
                     const put = (p: Partial<typeof sec>) => set({ sections: run.sections.map((x, j) => (j === i ? { ...x, ...p } : x)) });
                     return (
-                      <div key={`${key}${i}`} className="rounded-[var(--radius-sm)] border border-line p-3">
-                        <div className="mb-2 font-medium">{t.cfg.module} {first + i + 1}</div>
-                        <select className="field" value={sec.fill} onChange={(e) => put({ fill: e.target.value as typeof sec.fill, drawers: e.target.value.startsWith("drawers") && !sec.drawers ? 3 : sec.drawers, shelves: sec.shelves || 1 })}>
-                          {KITCHEN_FILLS.map((f) => (
-                            <option key={f} value={f}>{t.cfg.fills[f]}</option>
-                          ))}
-                        </select>
-                        <div className="mt-2 grid grid-cols-2 gap-2">
-                          {sec.fill === "shelves" && <Counter label={t.cfg.shelves} value={sec.shelves} min={0} max={LIMITS.shelves[1]} onChange={(v) => put({ shelves: v })} />}
-                          {sec.fill.startsWith("drawers") && <Counter label={t.cfg.drawers} value={sec.drawers} min={1} max={LIMITS.drawers[1]} onChange={(v) => put({ drawers: v })} />}
+                      <div key={`${key}${i}`} className="rounded-[var(--radius-md)] border border-line p-3.5">
+                        <div className="mb-3 flex items-center gap-2.5 font-medium">
+                          <span className="tnum grid h-6 min-w-6 place-items-center rounded-full bg-paper px-1.5 text-xs font-semibold">{first + i + 1}</span>
+                          {t.cfg.module}
+                        </div>
+                        <Select label={`${t.cfg.module} ${first + i + 1}`} value={sec.fill} options={fillOptions(KITCHEN_FILLS)} onChange={(v) => put({ fill: v as typeof sec.fill, drawers: v.startsWith("drawers") && !sec.drawers ? 3 : sec.drawers, shelves: sec.shelves || 1 })} />
+                        <div className="mt-3 space-y-2 empty:hidden">
+                          {sec.fill === "shelves" && <Row label={t.cfg.shelves}><Qty size="sm" min={0} max={LIMITS.shelves[1]} value={sec.shelves} labels={steps(t.cfg.shelves)} onChange={(v) => put({ shelves: v })} /></Row>}
+                          {sec.fill.startsWith("drawers") && <Row label={t.cfg.drawers}><Qty size="sm" min={1} max={LIMITS.drawers[1]} value={sec.drawers} labels={steps(t.cfg.drawers)} onChange={(v) => put({ drawers: v })} /></Row>}
                         </div>
                       </div>
                     );
@@ -296,13 +302,20 @@ export function Configurator({ lang, t, preset, initial, decor, project, materia
           <section className="card p-5">
             <h2 className="mb-3 display text-2xl">{t.cfg.checks}</h2>
             {issues.length === 0 ? (
-              <p className="text-sm text-[#4d6b45]">✓ {t.cfg.allGood}</p>
+              <p className="flex items-center gap-2 text-sm text-ok">
+                <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 10.5l4 4 8-9" /></svg>
+                {t.cfg.allGood}
+              </p>
             ) : (
               <ul className="space-y-2 text-sm">
                 {issues.map((i, k) => (
-                  <li key={k} className={`rounded-[var(--radius-sm)] px-3 py-2 ${i.level === "error" ? "bg-[#f6e6e1] text-[#8a3324]" : "bg-[#f5ebdc] text-[#7d4a17]"}`}>
-                    {i.level === "error" ? "✕ " : "! "}
-                    {fmt(t.issues[i.code as keyof typeof t.issues] ?? i.code, i.params?.part ? { ...i.params, part: partName(String(i.params.part), t.cfg) } : i.params)}
+                  <li key={k} className={`flex gap-2.5 rounded-[var(--radius-sm)] px-3 py-2.5 ${i.level === "error" ? "bg-[#f6e6e1] text-[#8a3324]" : "bg-[#f5ebdc] text-[#7d4a17]"}`}>
+                    <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" className="mt-0.5 shrink-0" aria-hidden>
+                      <circle cx="10" cy="10" r="7.5" />
+                      {i.level === "error" ? <path d="M7.5 7.5l5 5M12.5 7.5l-5 5" /> : <path d="M10 6v5M10 13.8v.2" />}
+                    </svg>
+                    <span>
+                    {fmt(t.issues[i.code as keyof typeof t.issues] ?? i.code, i.params?.part ? { ...i.params, part: partName(String(i.params.part), t.cfg) } : i.params)}</span>
                   </li>
                 ))}
               </ul>
@@ -310,7 +323,7 @@ export function Configurator({ lang, t, preset, initial, decor, project, materia
           </section>
           <section className="card p-5">
             <h2 className="mb-3 display text-2xl">{t.cfg.price}</h2>
-            <dl className="space-y-1.5 text-sm">
+            <dl className="tnum space-y-1.5 text-sm">
               {q.lines.map((l) => (
                 <div key={l.key} className="flex justify-between">
                   <dt className="text-muted">{t.cfg.priceLines[l.key as keyof typeof t.cfg.priceLines]}</dt>
@@ -319,7 +332,7 @@ export function Configurator({ lang, t, preset, initial, decor, project, materia
               ))}
               <div className="flex justify-between border-t border-line pt-2"><dt>{t.cfg.net}</dt><dd>{eur(q.net, lang)}</dd></div>
               <div className="flex justify-between"><dt className="text-muted">{t.cfg.vat}</dt><dd>{eur(q.vat, lang)}</dd></div>
-              <div className="flex justify-between pt-1 display text-3xl"><dt>{t.cfg.total}</dt><dd>{eur(q.total, lang)}</dd></div>
+              <div className="flex items-baseline justify-between pt-1"><dt className="display text-3xl">{t.cfg.total}</dt><dd className="tnum text-3xl font-semibold tracking-tight">{eur(q.total, lang)}</dd></div>
             </dl>
           </section>
         </div>
@@ -332,41 +345,42 @@ export function Configurator({ lang, t, preset, initial, decor, project, materia
   );
 }
 
-function Slider({ label, unit, value, min, max, step, onChange }: { label: string; unit: string; value: number; min: number; max: number; step: number; onChange: (v: number) => void }) {
+function Row({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
-    <div>
-      <div className="flex items-center justify-between">
-        <span className="label">{label}</span>
-        <span className="flex items-center gap-1 text-sm">
-          <input type="number" className="tnum w-20 rounded-[var(--radius-sm)] border border-line bg-white px-2 py-1 text-right" value={value} min={min} max={max} step={step} onChange={(e) => onChange(Number(e.target.value))} />
-          {unit}
-        </span>
-      </div>
-      <input type="range" className="w-full accent-[var(--oak)]" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} />
+    <div className="flex items-center justify-between gap-3">
+      <span className="min-w-0 text-sm">
+        {label}
+        {hint && <span className="tnum block text-xs text-muted">{hint}</span>}
+      </span>
+      {children}
     </div>
   );
 }
 
-function Counter({ label, value, min, max, onChange }: { label: string; value: number; min: number; max: number; onChange: (v: number) => void }) {
+function Slider({ label, unit, value, min, max, step, onChange }: { label: string; unit: string; value: number; min: number; max: number; step: number; onChange: (v: number) => void }) {
+  const p = Math.max(0, Math.min(100, ((value - min) / (max - min)) * 100));
   return (
     <div>
-      <span className="label">{label}</span>
-      <div className="flex items-center gap-2">
-        <button className="btn-ghost px-3 py-0.5" onClick={() => onChange(Math.max(min, value - 1))}>−</button>
-        <span className="w-5 text-center text-sm">{value}</span>
-        <button className="btn-ghost px-3 py-0.5" onClick={() => onChange(Math.min(max, value + 1))}>+</button>
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-sm">{label}</span>
+        <label className="flex items-center gap-1.5 rounded-xl border border-line bg-white py-1 pl-2.5 pr-3 text-sm text-muted transition-[border-color,box-shadow] duration-150 focus-within:border-ink focus-within:shadow-[0_0_0_3px_rgb(15_15_15/.08)] hover:border-ink/40">
+          <input type="number" aria-label={label} className="no-spin tnum w-14 bg-transparent text-right font-medium text-ink outline-none" value={value} min={min} max={max} step={step} onChange={(e) => onChange(Number(e.target.value))} onBlur={(e) => onChange(Math.max(min, Math.min(max, Math.round(Number(e.target.value) / step) * step || min)))} />
+          {unit}
+        </label>
       </div>
+      <input type="range" aria-label={label} className="range mt-1.5" style={{ ["--p" as string]: `${p}%` }} min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} />
+      <div className="tnum flex justify-between text-[11px] text-muted"><span>{min}</span><span>{max}</span></div>
     </div>
   );
 }
 
 function Choice({ label, value, options, onChange }: { label: string; value: string; options: Record<string, string>; onChange: (v: string) => void }) {
   return (
-    <div>
+    <div role="radiogroup" aria-label={label}>
       <span className="label">{label}</span>
       <div className="grid grid-cols-2 gap-2">
         {Object.entries(options).map(([k, v]) => (
-          <button key={k} onClick={() => onChange(k)} className={`rounded-[var(--radius-sm)] border px-3 py-2 text-sm ${value === k ? "border-oak bg-cream" : "border-line hover:border-ink/40"}`}>
+          <button key={k} type="button" role="radio" aria-checked={value === k} onClick={() => onChange(k)} className={`min-h-11 rounded-xl border px-3 py-2 text-sm leading-tight transition-[background-color,border-color,color,transform] duration-150 active:scale-[.97] ${value === k ? "border-ink bg-ink font-medium text-white" : "border-line bg-white hover:border-ink/40"}`}>
             {v}
           </button>
         ))}
@@ -377,9 +391,11 @@ function Choice({ label, value, options, onChange }: { label: string; value: str
 
 function Toggle({ label, value, onChange }: { label: string; value: boolean; onChange: (v: boolean) => void }) {
   return (
-    <label className="flex cursor-pointer items-center justify-between">
-      <span className="text-sm">{label}</span>
-      <input type="checkbox" className="h-5 w-5 accent-[var(--oak)]" checked={value} onChange={(e) => onChange(e.target.checked)} />
-    </label>
+    <button type="button" role="switch" aria-checked={value} onClick={() => onChange(!value)} className="group flex min-h-11 w-full items-center justify-between gap-3 text-left text-sm">
+      {label}
+      <span aria-hidden className={`relative h-6 w-10 shrink-0 rounded-full transition-colors duration-200 ${value ? "bg-ink" : "bg-line group-hover:bg-ink/25"}`}>
+        <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,.25)] transition-[left] duration-200 ${value ? "left-[18px]" : "left-0.5"}`} />
+      </span>
+    </button>
   );
 }
