@@ -56,8 +56,8 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
             <h1 className="display enter text-[clamp(34px,3.2vw+20px,68px)]">{h.title}</h1>
             <p className="enter enter-3 mt-4 max-w-md text-[16px] leading-relaxed text-white/65 sm:mt-6 sm:text-[17px]">{h.lead}</p>
             <div className="enter enter-4 mt-7 flex flex-col gap-2.5 sm:mt-9 sm:flex-row sm:flex-wrap sm:gap-3">
-              <Link href={`/${lang}/configurator`} className="btn btn-light btn-lg btn-arrow">
-                {h.ctaPrimary} <span className="ar" aria-hidden><Arrow /></span>
+              <Link href={`/${lang}/catalog`} className="btn btn-light btn-lg btn-arrow">
+                {t.catalog.nav} <span className="ar" aria-hidden><Arrow /></span>
               </Link>
               <Link href={`/${lang}/studio`} className="btn btn-lg border-white/25 text-white hover:border-white">{h.ctaSecondary}</Link>
             </div>
