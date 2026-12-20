@@ -3,6 +3,11 @@ import { useMe } from "@/components/auth/useMe";
 import { useRef, useState } from "react";
 import type { Dict } from "@/i18n/dict";
 import { ACCEPT, kb, uploadFile, type Uploaded, type UploadError } from "./studio-files";
+import { Arrow } from "./Arrow";
+
+const Check = ({ size = 16 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 10.5l4 4 8-9" /></svg>
+);
 
 /** One question's heading; it takes focus when its step opens. */
 function Q({ n, title, hint }: { n: number; title: string; hint?: string }) {
@@ -27,6 +32,7 @@ export function StudioForm({ t }: { t: Dict }) {
   // Files upload as soon as they are chosen; the brief then refers to them by their private keys.
   const [files, setFiles] = useState<(Uploaded & { id: string })[]>([]);
   const [busy, setBusy] = useState<{ id: string; name: string }[]>([]);
+  const [drag, setDrag] = useState(false);
   const [fileErr, setFileErr] = useState<{ name: string; why: UploadError }[]>([]);
   const stepsRef = useRef<HTMLDivElement>(null);
   const STEPS = 6;
@@ -89,19 +95,25 @@ export function StudioForm({ t }: { t: Dict }) {
       setState("error");
     }
   }
-  if (state === "sent") return <div className="card p-8 text-lg" role="status">{s.sent}</div>;
+  if (state === "sent")
+    return (
+      <div className="card swap-in flex flex-col items-start gap-5 p-8 sm:p-10" role="status">
+        <span className="grid h-12 w-12 place-items-center rounded-full bg-ok text-white"><Check size={22} /></span>
+        <p className="text-lg">{s.sent}</p>
+      </div>
+    );
 
   return (
     <form key={me?.id ?? "anon"} onSubmit={submit} className="card p-7 sm:p-9" noValidate>
       <div className="mb-6 flex items-center gap-4">
         <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-line" aria-hidden>
-          <div className="h-full rounded-full bg-oak transition-[width] duration-300" style={{ width: `${((step + 1) / STEPS) * 100}%` }} />
+          <div className="h-full rounded-full bg-ink transition-[width] duration-500 ease-[cubic-bezier(.2,.7,.2,1)]" style={{ width: `${((step + 1) / STEPS) * 100}%` }} />
         </div>
         <span className="tnum shrink-0 text-sm text-muted" aria-live="polite">{s.stepOf.replace("{n}", String(step + 1)).replace("{m}", String(STEPS))}</span>
       </div>
 
       <div ref={stepsRef}>
-        <fieldset data-step="0" hidden={step !== 0} aria-labelledby="s-q0">
+        <fieldset className="swap-in" data-step="0" hidden={step !== 0} aria-labelledby="s-q0">
           <Q n={0} title={s.qRoom} />
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {s.rooms.map((r) => (
@@ -113,32 +125,48 @@ export function StudioForm({ t }: { t: Dict }) {
                   setRoom(r);
                   go(1);
                 }}
-                className={`rounded-[var(--radius-sm)] border px-4 py-4 text-left font-medium transition-colors ${room === r ? "border-oak bg-cream" : "border-line hover:border-ink/40"}`}
+                className={`flex min-h-14 items-center justify-between gap-2 rounded-xl border px-4 py-3 text-left font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-[.97] ${room === r ? "border-ink bg-ink text-white" : "border-line bg-white hover:border-ink/40"}`}
               >
                 {r}
+                {room === r && <Check />}
               </button>
             ))}
           </div>
         </fieldset>
 
-        <fieldset data-step="1" hidden={step !== 1} aria-labelledby="s-q1">
+        <fieldset className="swap-in" data-step="1" hidden={step !== 1} aria-labelledby="s-q1">
           <Q n={1} title={s.qWishes} hint={s.hWishes} />
           <textarea name="wishes" rows={5} className="field" aria-labelledby="s-q1" required />
         </fieldset>
 
-        <fieldset data-step="2" hidden={step !== 2} aria-labelledby="s-q2">
+        <fieldset className="swap-in" data-step="2" hidden={step !== 2} aria-labelledby="s-q2">
           <Q n={2} title={s.qBudget} hint={s.hBudget} />
           <input name="budget" className="field text-lg" inputMode="numeric" autoComplete="off" aria-labelledby="s-q2" placeholder="€" />
         </fieldset>
 
-        <fieldset data-step="3" hidden={step !== 3} aria-labelledby="s-q3">
+        <fieldset className="swap-in" data-step="3" hidden={step !== 3} aria-labelledby="s-q3">
           <Q n={3} title={s.qCity} />
           <input name="city" className="field text-lg" autoComplete="address-level2" aria-labelledby="s-q3" required />
         </fieldset>
 
-        <fieldset data-step="4" hidden={step !== 4} aria-labelledby="s-q4">
+        <fieldset className="swap-in" data-step="4" hidden={step !== 4} aria-labelledby="s-q4">
           <Q n={4} title={s.qFiles} hint={s.hFiles} />
-          <label className={`flex min-h-28 cursor-pointer flex-col items-center justify-center gap-1 rounded-[var(--radius-md)] border border-dashed border-ink/25 px-4 py-6 text-center transition-colors hover:border-oak hover:bg-cream/50 ${files.length + busy.length >= 10 ? "pointer-events-none opacity-50" : ""}`}>
+          <label
+            onDragOver={(e) => {
+              e.preventDefault();
+              setDrag(true);
+            }}
+            onDragLeave={() => setDrag(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setDrag(false);
+              void addFiles(e.dataTransfer.files);
+            }}
+            className={`flex min-h-36 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-[var(--radius-md)] border border-dashed px-4 py-7 text-center transition-[background-color,border-color] duration-150 ${drag ? "border-ink bg-paper" : "border-ink/25 hover:border-ink/50 hover:bg-paper/60"} ${files.length + busy.length >= 10 ? "pointer-events-none opacity-50" : ""}`}
+          >
+            <span className={`mb-1 grid h-11 w-11 place-items-center rounded-full bg-paper transition-transform duration-200 ${drag ? "-translate-y-0.5 scale-110" : ""}`} aria-hidden>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 16V4M7 9l5-5 5 5M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3" /></svg>
+            </span>
             <span className="font-medium">{s.addFiles}</span>
             <span className="text-xs text-muted">{s.fileTypes}</span>
             <input
@@ -158,10 +186,12 @@ export function StudioForm({ t }: { t: Dict }) {
             <ul className="mt-4 divide-y divide-line rounded-[var(--radius-md)] border border-line text-sm">
               {files.map((f) => (
                 <li key={f.id} className="flex items-center gap-3 px-4 py-2.5">
-                  <span className="text-oak" aria-hidden>✓</span>
+                  <span className="text-ok"><Check size={14} /></span>
                   <span className="min-w-0 flex-1 truncate">{f.name}</span>
                   <span className="tnum shrink-0 text-muted">{kb(f.size)}</span>
-                  <button type="button" onClick={() => setFiles((fs) => fs.filter((x) => x.id !== f.id))} className="shrink-0 rounded px-2 py-1 text-muted hover:text-ink" aria-label={`${s.removeFile}: ${f.name}`}>×</button>
+                  <button type="button" onClick={() => setFiles((fs) => fs.filter((x) => x.id !== f.id))} className="-mr-2 grid h-9 w-9 shrink-0 place-items-center rounded-full text-muted transition-[background-color,color,transform] duration-150 hover:bg-paper hover:text-[#9c3b2b] active:scale-90" aria-label={`${s.removeFile}: ${f.name}`}>
+                    <svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><path d="M5 5l10 10M15 5L5 15" /></svg>
+                  </button>
                 </li>
               ))}
               {busy.map((b) => (
@@ -182,7 +212,7 @@ export function StudioForm({ t }: { t: Dict }) {
           )}
         </fieldset>
 
-        <fieldset data-step="5" hidden={step !== 5} aria-labelledby="s-q5">
+        <fieldset className="swap-in" data-step="5" hidden={step !== 5} aria-labelledby="s-q5">
           <Q n={5} title={s.qContact} />
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div><label className="label" htmlFor="s-name">{t.cfg.name}</label><input id="s-name" name="name" defaultValue={me?.name} className="field" required autoComplete="name" /></div>
@@ -194,18 +224,18 @@ export function StudioForm({ t }: { t: Dict }) {
 
       <div className="mt-7 flex items-center justify-between gap-3">
         {step > 0 ? (
-          <button type="button" onClick={() => go(step - 1)} className="btn-ghost shrink-0 max-sm:!px-4">← {s.back}</button>
+          <button type="button" onClick={() => go(step - 1)} className="btn-ghost shrink-0 max-sm:!px-4"><span className="rotate-180" aria-hidden><Arrow size={14} /></span>{s.back}</button>
         ) : (
           <span />
         )}
         {step === 0 ? (
-          room && <button key="first" type="button" onClick={() => go(1)} className="btn-primary min-w-0 !whitespace-normal text-center">{s.next} →</button>
+          room && <button key="first" type="button" onClick={() => go(1)} className="btn-primary min-w-0 !whitespace-normal text-center">{s.next} <span className="arrow" aria-hidden><Arrow size={14} /></span></button>
         ) : last ? (
           // Its own key: React must not turn the "Next" button into this one in the middle of a click,
           // or that click would send the form.
-          <button key="send" type="submit" data-send="1" disabled={state === "sending" || busy.length > 0} className="btn-primary btn-lg min-w-0 !whitespace-normal text-center max-sm:!px-5">{state === "sending" || busy.length > 0 ? "…" : s.submit}</button>
+          <button key="send" type="submit" data-send="1" disabled={state === "sending" || busy.length > 0} className="btn-primary btn-lg min-w-0 !whitespace-normal text-center max-sm:!px-5">{state === "sending" || busy.length > 0 ? <span className="block h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" aria-label={s.uploading} /> : s.submit}</button>
         ) : (
-          <button key="next" type="button" onClick={next} className="btn-primary min-w-0 !whitespace-normal py-2 text-center leading-tight max-sm:!px-4">{step === 2 || step === 4 ? s.nextOrSkip : s.next} →</button>
+          <button key="next" type="button" onClick={next} className="btn-primary min-w-0 !whitespace-normal py-2 text-center leading-tight max-sm:!px-4">{step === 2 || step === 4 ? s.nextOrSkip : s.next} <span className="arrow shrink-0" aria-hidden><Arrow size={14} /></span></button>
         )}
       </div>
       {state === "error" && <p className="mt-3 text-sm text-[#9c3b2b]" role="alert">{t.ai.error}</p>}
