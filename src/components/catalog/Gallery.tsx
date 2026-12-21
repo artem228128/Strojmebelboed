@@ -47,7 +47,7 @@ export function Gallery({ images, alt }: { images: string[]; alt: string }) {
           className="no-scrollbar flex aspect-square snap-x snap-mandatory overflow-x-auto overscroll-x-contain rounded-[var(--radius-md)] bg-cream"
         >
           {images.map((src, i) => (
-            <div key={src} data-i={i} className="relative grid h-full w-full shrink-0 snap-center place-items-center" aria-roledescription="slide" aria-label={`${i + 1} / ${n}`}>
+            <div key={src} data-i={i} className="relative isolate grid h-full w-full shrink-0 snap-center place-items-center bg-cream" aria-roledescription="slide" aria-label={`${i + 1} / ${n}`}>
               <LoadImg src={src} alt={i === 0 ? alt : ""} width={800} height={800} loading={i === 0 ? "eager" : "lazy"} decoding="async" draggable={false} className="h-full w-full object-contain p-[8%] mix-blend-multiply" />
             </div>
           ))}
@@ -89,7 +89,7 @@ export function Gallery({ images, alt }: { images: string[]; alt: string }) {
                 onClick={() => go(i)}
                 aria-label={`${i + 1} / ${n}`}
                 aria-current={i === active ? "true" : undefined}
-                className={`tile relative block h-20 w-20 overflow-hidden rounded-[var(--radius-sm)] transition-opacity after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:border-2 after:transition-colors ${i === active ? "after:border-ink" : "opacity-70 after:border-transparent hover:opacity-100"}`}
+                className={`tile relative isolate block h-20 w-20 overflow-hidden rounded-[var(--radius-sm)] transition-opacity after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:border-2 after:transition-colors ${i === active ? "after:border-ink" : "opacity-70 after:border-transparent hover:opacity-100"}`}
               >
                 <LoadImg src={src} alt="" width={160} height={160} loading="lazy" className="h-full w-full object-contain p-1.5 mix-blend-multiply" />
               </button>

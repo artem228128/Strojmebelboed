@@ -210,7 +210,7 @@ export function Header({ lang, t, h, cartLabel, auth }: { lang: Locale; t: Dict[
                         ))}
                       </ul>
                       {sec.image && (
-                        <div className="tile relative hidden aspect-square overflow-hidden lg:block">
+                        <div className="tile relative isolate hidden aspect-square overflow-hidden lg:block">
                           <LoadImg key={sec.image} src={sec.image} alt="" className="h-full w-full object-contain p-4 mix-blend-multiply" />
                         </div>
                       )}
