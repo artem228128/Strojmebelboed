@@ -7,6 +7,7 @@ import { CartLink } from "./catalog/CartLink";
 import { LoadImg } from "./catalog/LoadImg";
 import { refreshMe, useMe } from "./auth/useMe";
 import { Logo } from "./Logo";
+import { Arrow } from "./Arrow";
 
 interface Sec { id: string; name: string; count: number; image: string | null; subs: { id: string; name: string; count: number }[] }
 
@@ -174,48 +175,59 @@ export function Header({ lang, t, h, cartLabel, auth }: { lang: Locale; t: Dict[
           </div>
 
           {mega && (
-            <div id="mega" className="mt-2 hidden overflow-hidden rounded-[var(--radius-md)] bg-white shadow-[0_30px_60px_-30px_rgba(0,0,0,.45)] md:grid md:grid-cols-[300px_1fr]">
-              <ul className="no-scrollbar max-h-[70vh] overflow-y-auto border-r border-line p-2">
-                {sections === null && <li className="p-4 text-sm text-muted">…</li>}
+            <div id="mega" className="pop-down mt-2 hidden overflow-hidden rounded-[var(--radius-md)] bg-white shadow-[0_30px_60px_-30px_rgba(0,0,0,.45)] md:grid md:grid-cols-[320px_1fr]">
+              <ul className="thin-scroll max-h-[min(72vh,640px)] overflow-y-auto overscroll-contain border-r border-line p-2">
+                {sections === null && Array.from({ length: 8 }, (_, i) => <li key={i} className="skel m-1 h-12 rounded-xl" aria-hidden />)}
                 {sections?.map((s, i) => (
                   <li key={s.id}>
                     <Link
                       href={`/${lang}/catalog/${s.id}`}
                       onMouseEnter={() => setActive(i)}
                       onFocus={() => setActive(i)}
-                      className={`flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-[15px] ${i === active ? "bg-paper" : ""}`}
+                      className={`group/row flex items-center gap-3 rounded-xl p-1.5 pr-3 text-[15px] transition-colors duration-150 ${i === active ? "bg-ink text-white" : "hover:bg-paper"}`}
                     >
-                      <span className="min-w-0">{s.name}</span>
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="shrink-0 opacity-40" aria-hidden><path d="M9 6l6 6-6 6" /></svg>
+                      <span className={`relative isolate grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-lg ${i === active ? "bg-white" : "bg-cream"}`}>
+                        {s.image && <LoadImg src={s.image} alt="" loading="lazy" className="h-full w-full object-contain p-1 mix-blend-multiply" />}
+                      </span>
+                      <span className="min-w-0 flex-1 leading-snug">{s.name}</span>
+                      <span className={`tnum shrink-0 text-xs ${i === active ? "text-white/60" : "text-muted"}`}>{s.count.toLocaleString(lang)}</span>
                     </Link>
                   </li>
                 ))}
               </ul>
-              <div className="p-8">
+              <div className="min-w-0 p-6 lg:p-8">
                 {sec && (
-                  <>
-                    <div className="flex items-baseline justify-between gap-4">
-                      <Link href={`/${lang}/catalog/${sec.id}`} className="display text-3xl hover:underline">{sec.name}</Link>
-                      <Link href={`/${lang}/catalog/all`} className="text-sm text-muted hover:text-ink">{h.allSections} →</Link>
+                  <div key={sec.id} className="swap-in">
+                    <div className="flex items-center justify-between gap-4">
+                      <Link href={`/${lang}/catalog/${sec.id}`} className="display text-[clamp(28px,2.4vw,40px)] leading-[1.05] hover:underline">{sec.name}</Link>
+                      <Link href={`/${lang}/catalog/all`} className="press group/all inline-flex shrink-0 items-center gap-2 rounded-full border border-line py-1.5 pl-4 pr-1.5 text-sm font-medium transition-colors hover:border-ink">
+                        {h.allSections}
+                        <span className="grid h-7 w-7 place-items-center rounded-full bg-ink text-white transition-transform duration-200 group-hover/all:translate-x-0.5" aria-hidden><Arrow size={12} /></span>
+                      </Link>
                     </div>
-                    <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-[1fr_220px]">
-                      <ul className="grid grid-cols-1 content-start gap-x-8 gap-y-1 sm:grid-cols-2">
+                    <div className="mt-6 grid grid-cols-1 gap-4 xl:grid-cols-[1fr_250px]">
+                      <ul className="grid grid-cols-1 content-start gap-2 sm:grid-cols-2">
                         {sec.subs.map((sub) => (
                           <li key={sub.id}>
-                            <Link href={`/${lang}/catalog/${sec.id}?sub=${sub.id}`} className="flex justify-between gap-3 border-b border-line py-2.5 text-[15px] hover:text-oak-dark">
-                              <span>{sub.name}</span>
-                              <span className="tnum text-sm text-muted">{sub.count}</span>
+                            <Link href={`/${lang}/catalog/${sec.id}?sub=${sub.id}`} className="press group/sub flex h-full min-h-14 items-center justify-between gap-3 rounded-xl bg-paper px-4 py-3 text-[15px] leading-snug transition-colors duration-150 hover:bg-ink hover:text-white">
+                              <span className="min-w-0">{sub.name}</span>
+                              <span className="tnum shrink-0 rounded-full bg-white px-2 py-0.5 text-xs text-muted transition-colors group-hover/sub:bg-white/15 group-hover/sub:text-white">{sub.count.toLocaleString(lang)}</span>
                             </Link>
                           </li>
                         ))}
                       </ul>
                       {sec.image && (
-                        <div className="tile relative isolate hidden aspect-square overflow-hidden lg:block">
-                          <LoadImg key={sec.image} src={sec.image} alt="" className="h-full w-full object-contain p-4 mix-blend-multiply" />
-                        </div>
+                        <Link href={`/${lang}/catalog/${sec.id}`} className="card-link group group/img relative isolate hidden min-h-[250px] overflow-hidden rounded-xl bg-cream xl:block" aria-label={sec.name}>
+                          <span className="zoom absolute inset-0 block bg-cream">
+                            <LoadImg key={sec.image} src={sec.image} alt="" className="h-full w-full object-contain p-6 mix-blend-multiply" />
+                          </span>
+                          <span className="absolute bottom-3 right-3 grid h-10 w-10 place-items-center rounded-full bg-white text-ink shadow-[0_8px_20px_-10px_rgba(0,0,0,.4)] transition-colors group-hover/img:bg-ink group-hover/img:text-white" aria-hidden>
+                            <span className="spin-arrow grid place-items-center"><Arrow diagonal size={14} /></span>
+                          </span>
+                        </Link>
                       )}
                     </div>
-                  </>
+                  </div>
                 )}
               </div>
             </div>
