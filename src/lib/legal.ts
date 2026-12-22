@@ -49,7 +49,7 @@ export const LEGAL: Record<Doc, Record<Locale, LegalText>> = {
         ] },
         { h: "Cookies and storage in your browser", p: [
           "We use one cookie, smb_session. It is set only when you sign in, keeps you signed in for up to 30 days and is strictly necessary, so it needs no consent.",
-          "Your cart and configurator projects are kept in your browser's local storage, and the catalogue menu in session storage, so they survive a page reload. This data stays on your device until you clear it.",
+          "Your cart and configurator projects are kept in your browser's local storage, and the catalogue menu and a form you haven't sent yet in session storage, so they survive a page reload. This data stays on your device until you clear it.",
           "We use no analytics, advertising or tracking cookies and no third-party trackers. If that changes, we will ask for your consent first.",
         ] },
         { h: "Your rights", p: [
@@ -89,7 +89,7 @@ export const LEGAL: Record<Doc, Record<Locale, LegalText>> = {
         ] },
         { h: "Cookies en opslag in je browser", p: [
           "We gebruiken één cookie, smb_session. Die wordt alleen gezet als je inlogt, houdt je tot 30 dagen ingelogd en is strikt noodzakelijk, dus er is geen toestemming voor nodig.",
-          "Je winkelwagen en configuratorprojecten staan in de lokale opslag van je browser en het catalogusmenu in de sessieopslag, zodat ze een herlaadbeurt overleven. Die gegevens blijven op je apparaat tot je ze wist.",
+          "Je winkelwagen en configuratorprojecten staan in de lokale opslag van je browser en het catalogusmenu en een nog niet verstuurd formulier in de sessieopslag, zodat ze een herlaadbeurt overleven. Die gegevens blijven op je apparaat tot je ze wist.",
           "We gebruiken geen analytische, advertentie- of trackingcookies en geen trackers van derden. Verandert dat, dan vragen we eerst je toestemming.",
         ] },
         { h: "Je rechten", p: [
@@ -129,7 +129,7 @@ export const LEGAL: Record<Doc, Record<Locale, LegalText>> = {
         ] },
         { h: "Cookies y almacenamiento en su navegador", p: [
           "Usamos una sola cookie, smb_session. Solo se crea al iniciar sesión, la mantiene abierta hasta 30 días y es estrictamente necesaria, por lo que no requiere consentimiento.",
-          "Su carrito y sus proyectos del configurador se guardan en el almacenamiento local del navegador, y el menú del catálogo en el almacenamiento de sesión, para que no se pierdan al recargar. Esos datos quedan en su dispositivo hasta que los borre.",
+          "Su carrito y sus proyectos del configurador se guardan en el almacenamiento local del navegador, y el menú del catálogo y un formulario aún no enviado en el almacenamiento de sesión, para que no se pierdan al recargar. Esos datos quedan en su dispositivo hasta que los borre.",
           "No usamos cookies analíticas, publicitarias ni de seguimiento ni rastreadores de terceros. Si eso cambia, le pediremos antes su consentimiento.",
         ] },
         { h: "Sus derechos", p: [
@@ -169,7 +169,7 @@ export const LEGAL: Record<Doc, Record<Locale, LegalText>> = {
         ] },
         { h: "Cookies и хранилище в браузере", p: [
           "Мы используем один cookie — smb_session. Он ставится только при входе в аккаунт, держит вас в аккаунте до 30 дней и строго необходим, поэтому согласия на него не требуется.",
-          "Корзина и проекты конструктора хранятся в локальном хранилище браузера, а меню каталога — в хранилище сессии, чтобы не пропадать при перезагрузке страницы. Эти данные остаются на вашем устройстве, пока вы их не очистите.",
+          "Корзина и проекты конструктора хранятся в локальном хранилище браузера, а меню каталога и ещё не отправленная форма — в хранилище сессии, чтобы не пропадать при перезагрузке страницы. Эти данные остаются на вашем устройстве, пока вы их не очистите.",
           "Мы не используем аналитические, рекламные и отслеживающие cookies и сторонние трекеры. Если это изменится, мы сначала спросим ваше согласие.",
         ] },
         { h: "Ваши права", p: [

@@ -39,10 +39,10 @@ export function resetMail(lang: string, link: string) {
 
 // ---- request received (to the client)
 const KIND = {
-  en: { configurator: "your configurator project", studio: "your design studio brief", order: "your catalogue order" },
-  nl: { configurator: "uw configuratorproject", studio: "uw briefing voor de ontwerpstudio", order: "uw catalogusbestelling" },
-  es: { configurator: "su proyecto del configurador", studio: "su encargo al estudio de diseño", order: "su pedido del catálogo" },
-  ru: { configurator: "ваш проект из конструктора", studio: "вашу заявку в дизайн-студию", order: "ваш заказ из каталога" },
+  en: { configurator: "your configurator project", studio: "your design studio brief", order: "your catalogue order", request: "your request" },
+  nl: { configurator: "uw configuratorproject", studio: "uw briefing voor de ontwerpstudio", order: "uw catalogusbestelling", request: "uw aanvraag" },
+  es: { configurator: "su proyecto del configurador", studio: "su encargo al estudio de diseño", order: "su pedido del catálogo", request: "su solicitud" },
+  ru: { configurator: "ваш проект из конструктора", studio: "вашу заявку в дизайн-студию", order: "ваш заказ из каталога", request: "вашу заявку" },
 };
 const RECEIVED = {
   en: { subject: "We received your request", h: "Thank you, {name}", p: "We received {kind}. A designer will contact you within one working day.", p2: "You can follow the status in your account.", b: "Open my account", f: "Didn't send anything? Reply to this email and we will remove your details." },
@@ -50,10 +50,11 @@ const RECEIVED = {
   es: { subject: "Hemos recibido su solicitud", h: "Gracias, {name}", p: "Hemos recibido {kind}. Un diseñador se pondrá en contacto en un día laborable.", p2: "Puede seguir el estado en su cuenta.", b: "Abrir mi cuenta", f: "¿No ha enviado nada? Responda a este correo y eliminaremos sus datos." },
   ru: { subject: "Мы получили вашу заявку", h: "Спасибо, {name}", p: "Мы получили {kind}. Дизайнер свяжется с вами в течение одного рабочего дня.", p2: "Статус можно отслеживать в личном кабинете.", b: "Открыть кабинет", f: "Ничего не отправляли? Ответьте на это письмо, и мы удалим ваши данные." },
 };
-export function receivedMail(lang: string, name: string, kind: keyof (typeof KIND)["en"], accountLink: string) {
+const REF = { en: "Request number", nl: "Aanvraagnummer", es: "Número de solicitud", ru: "Номер заявки" };
+export function receivedMail(lang: string, name: string, kind: keyof (typeof KIND)["en"], ref: string, accountLink: string) {
   const t = pick(RECEIVED, lang);
   const h = t.h.replace("{name}", name);
-  const p = t.p.replace("{kind}", pick(KIND, lang)[kind]);
+  const p = `${t.p.replace("{kind}", pick(KIND, lang)[kind])} ${pick(REF, lang)}: ${ref}.`;
   return { subject: t.subject, html: layout({ lang, heading: h, paragraphs: [p, t.p2], button: { href: accountLink, label: t.b }, footnote: t.f }), text: text(h, [p, t.p2], accountLink, t.f) };
 }
 
@@ -82,14 +83,14 @@ const STAFF = {
   ru: { subject: "Новая заявка: {kind} от {name}", h: "Новая заявка", b: "Открыть в панели" },
 };
 const KIND_SHORT = {
-  en: { configurator: "configurator", studio: "design studio", order: "catalogue order" },
-  nl: { configurator: "configurator", studio: "ontwerpstudio", order: "catalogusbestelling" },
-  es: { configurator: "configurador", studio: "estudio de diseño", order: "pedido del catálogo" },
-  ru: { configurator: "конструктор", studio: "дизайн-студия", order: "заказ из каталога" },
+  en: { configurator: "configurator", studio: "design studio", order: "catalogue order", request: "request" },
+  nl: { configurator: "configurator", studio: "ontwerpstudio", order: "catalogusbestelling", request: "aanvraag" },
+  es: { configurator: "configurador", studio: "estudio de diseño", order: "pedido del catálogo", request: "solicitud" },
+  ru: { configurator: "конструктор", studio: "дизайн-студия", order: "заказ из каталога", request: "заявка" },
 };
-export function staffMail(lang: string, r: { kind: keyof (typeof KIND)["en"]; name: string; email: string; phone?: string | null; message?: string | null }, link: string) {
+export function staffMail(lang: string, r: { kind: keyof (typeof KIND)["en"]; name: string; email: string; phone?: string | null; message?: string | null; topic?: string | null }, link: string) {
   const t = pick(STAFF, lang);
-  const subject = t.subject.replace("{kind}", pick(KIND_SHORT, lang)[r.kind]).replace("{name}", r.name);
+  const subject = t.subject.replace("{kind}", r.topic ?? pick(KIND_SHORT, lang)[r.kind]).replace("{name}", r.name);
   const lines = [`${r.name} · ${r.email}${r.phone ? ` · ${r.phone}` : ""}`, ...(r.message ? [r.message.slice(0, 600)] : [])];
   return { subject, html: layout({ lang, heading: t.h, paragraphs: lines, button: { href: link, label: t.b } }), text: text(t.h, lines, link) };
 }

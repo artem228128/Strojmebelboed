@@ -1,4 +1,6 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+import { alternates } from "@/lib/seo";
 import { HomeCatalogSkeleton } from "@/components/catalog/Skeletons";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -8,7 +10,8 @@ import { getDict, isLocale, type Locale } from "@/i18n/dict";
 import { getItems, sectionsOf } from "@/lib/catalog/source";
 import { PresetPreview } from "@/components/PresetPreview";
 import { DECORS, decorById } from "@/lib/configurator/catalog";
-import { DEFAULT_CONFIG, normalizeConfig, quote, validate } from "@/lib/configurator/engine";
+import { DEFAULT_CONFIG, normalizeConfig, validate } from "@/lib/configurator/engine";
+import { quote } from "@/lib/configurator/pricing.server";
 import { Arrow } from "@/components/Arrow";
 
 // The AI demo shows the configuration the assistant builds from the sample request
@@ -33,6 +36,10 @@ const AI_DEMO = normalizeConfig({
   plinth: true,
   lighting: false,
 });
+
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
+  return { alternates: alternates((await params).lang) };
+}
 
 export default async function Home({ params }: { params: Promise<{ lang: string }> }) {
   const { lang: raw } = await params;

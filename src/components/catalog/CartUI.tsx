@@ -69,7 +69,7 @@ function CartDrawer({ lang, t }: { lang: Locale; t: T }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="cart-drawer-title"
-        className={`absolute inset-y-0 right-0 flex w-full max-w-[440px] flex-col bg-paper shadow-[-30px_0_60px_-30px_rgba(0,0,0,.35)] transition-transform duration-300 ease-[cubic-bezier(.2,.8,.2,1)] sm:inset-y-2 sm:right-2 sm:rounded-[var(--radius-lg)] ${open ? "translate-x-0" : "translate-x-[105%]"}`}
+        className={`absolute inset-y-0 right-0 flex w-full max-w-[440px] flex-col bg-paper transition-[transform,box-shadow] duration-300 ease-[cubic-bezier(.2,.8,.2,1)] sm:inset-y-2 sm:right-2 sm:rounded-[var(--radius-lg)] ${open ? "translate-x-0 shadow-[-30px_0_60px_-30px_rgba(0,0,0,.35)]" : "translate-x-[105%]"}`}
       >
         <header className="flex items-center justify-between gap-3 px-5 pb-3 pt-5 sm:px-6">
           <h2 id="cart-drawer-title" className="display text-3xl">

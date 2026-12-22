@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
+import { alternates } from "@/lib/seo";
 import { CollectionGrid } from "@/components/collections/CollectionGrid";
 import { getDict, isLocale, type Locale } from "@/i18n/dict";
 import { ROOMS } from "@/lib/collections";
 import { collectionCards } from "@/lib/collections.server";
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
-  const t = getDict((await params).lang).collections;
-  return { title: t.title, description: t.lead };
+  const { lang } = await params;
+  const t = getDict(lang).collections;
+  return { title: t.title, description: t.lead, alternates: alternates(lang, "collections") };
 }
 
 export default async function Page({ params }: { params: Promise<{ lang: string }> }) {

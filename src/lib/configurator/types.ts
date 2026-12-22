@@ -50,7 +50,7 @@ export interface HardwareItem {
   name: string;
   qty: number; // in the unit it is sold in
   unit: string;
-  unitPrice: number; // cost per unit, EUR excl. VAT
+  cost?: number; // per unit, EUR excl. VAT; on the server only (see pricing.server.ts)
   price: number; // shop price per unit incl. VAT
   image: string | null;
 }

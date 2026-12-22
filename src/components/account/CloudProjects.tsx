@@ -2,7 +2,6 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { quote } from "@/lib/configurator/engine";
 import { useConfigurator, useHydrated } from "@/lib/configurator/store";
 import type { Dict, Locale } from "@/i18n/dict";
 
@@ -74,7 +73,7 @@ export function LocalProjects({ t, cloudIds }: { t: Dict; cloudIds: string[] }) 
               await fetch("/api/projects", {
                 method: "POST",
                 headers: { "content-type": "application/json" },
-                body: JSON.stringify({ id: p.id, name: p.name, config: p.config, total: quote(p.config).total }),
+                body: JSON.stringify({ id: p.id, name: p.name, config: p.config }),
               });
             }
             setState("done");

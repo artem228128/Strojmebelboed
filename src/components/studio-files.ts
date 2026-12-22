@@ -1,7 +1,7 @@
 // Upload helpers for the design-studio form. Large photos are shrunk in the browser first, so a phone
 // picture (often 5-10 MB) fits the 4 MB a request may carry and still shows every detail of a room.
 export const MAX_BYTES = 4 * 1024 * 1024;
-export const ACCEPT = ".jpg,.jpeg,.png,.webp,.heic,.heif,.pdf,.dwg,.dxf";
+export const ACCEPT = ".jpg,.jpeg,.png,.webp,.heic,.heif,.pdf,.dwg,.dxf,.skp";
 const OK = new Set(ACCEPT.split(",").map((e) => e.slice(1)));
 export const extOk = (name: string) => OK.has(name.split(".").pop()?.toLowerCase() ?? "");
 

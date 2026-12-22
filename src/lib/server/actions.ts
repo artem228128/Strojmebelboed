@@ -7,7 +7,8 @@ import { isLocale } from "@/i18n/dict";
 import { checkCredentials, consumeResetToken, createResetToken, createUser, currentUser, endSession, findUserByEmail, isStaff, startSession, tooMany, type Role } from "./auth";
 import { queueMail, siteUrl } from "./mail";
 import { NOTIFY_STATUSES, resetMail, statusMail } from "./mail-templates";
-import { adminCount, getRequest, REQUEST_STATUSES, ROLES, setRole, updateRequest, type RequestStatus } from "./repo";
+import { isDay } from "@/lib/dates";
+import { adminCount, getRequest, NEXT_STEPS, REQUEST_STATUSES, ROLES, setRole, updateRequest, type NextStep, type RequestStatus } from "./repo";
 
 export type AuthState = { error?: "invalid" | "exists" | "weak" | "tooMany" | "fields" | "badLink"; email?: string; sent?: boolean } | null;
 
@@ -95,15 +96,24 @@ async function notifyStatus(id: string, before: RequestStatus) {
   queueMail({ ...m, to: r.email, kind: `status_${r.status}` });
 }
 
+const refresh = () => {
+  revalidatePath("/[lang]/staff", "page");
+  revalidatePath("/[lang]/staff/today", "page");
+  revalidatePath("/[lang]/staff/r/[id]", "page");
+};
+
 export async function setRequestStatus(f: FormData) {
-  await staffOrThrow();
+  const me = await staffOrThrow();
   const id = String(f.get("id"));
   const status = String(f.get("status")) as RequestStatus;
   const r = await getRequest(id);
   if (!r || !REQUEST_STATUSES.includes(status)) return;
-  await updateRequest(id, { status });
+  const reason = String(f.get("reason") ?? "").trim().slice(0, 500);
+  const closed = status === "done" || status === "cancelled";
+  // A closed request has nothing left to do; a refusal keeps its reason.
+  await updateRequest(r, { status, close_reason: status === "cancelled" ? reason || null : null, ...(closed ? { next_step: null, next_note: null, due_on: null } : {}) }, me.id, reason);
   await notifyStatus(id, r.status);
-  revalidatePath("/[lang]/staff", "page");
+  refresh();
 }
 
 export async function assignRequest(f: FormData) {
@@ -113,9 +123,30 @@ export async function assignRequest(f: FormData) {
   if (!r) return;
   const to = f.get("to") === "none" ? null : me.id;
   // Taking a new request starts work on it; taking one in another state keeps that state.
-  await updateRequest(id, { assigneeId: to, status: to && r.status === "new" ? "in_progress" : undefined });
+  await updateRequest(r, { assignee_id: to, status: to && r.status === "new" ? "in_progress" : undefined }, me.id);
   await notifyStatus(id, r.status);
-  revalidatePath("/[lang]/staff", "page");
+  refresh();
+}
+
+/** Sets what happens next on a request and when. */
+export async function setNextStep(f: FormData) {
+  const me = await staffOrThrow();
+  const r = await getRequest(String(f.get("id")));
+  const step = String(f.get("step")) as NextStep;
+  const due = String(f.get("due") ?? "");
+  if (!r || !NEXT_STEPS.includes(step) || !isDay(due)) return;
+  await updateRequest(r, { next_step: step, next_note: String(f.get("note") ?? "").trim().slice(0, 300) || null, due_on: due, assignee_id: r.assignee_id ?? me.id }, me.id);
+  refresh();
+}
+
+/** Moves the date only, straight from the Today list. */
+export async function moveDue(f: FormData) {
+  const me = await staffOrThrow();
+  const r = await getRequest(String(f.get("id")));
+  const due = String(f.get("due") ?? "");
+  if (!r || !isDay(due)) return;
+  await updateRequest(r, { due_on: due, next_step: r.next_step ?? "contact" }, me.id);
+  refresh();
 }
 
 export async function changeRole(f: FormData) {

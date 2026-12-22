@@ -14,7 +14,7 @@ const LOCAL = path.join(process.cwd(), "data", "uploads");
 export const MAX_BYTES = 4 * 1024 * 1024; // a Vercel function takes at most 4.5 MB per request
 const TYPES: Record<string, string> = {
   jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", heic: "image/heic", heif: "image/heif",
-  pdf: "application/pdf", dwg: "image/vnd.dwg", dxf: "image/vnd.dxf",
+  pdf: "application/pdf", dwg: "image/vnd.dwg", dxf: "image/vnd.dxf", skp: "application/vnd.sketchup.skp",
 };
 export const typeOf = (name: string) => TYPES[name.split(".").pop()?.toLowerCase() ?? ""];
 

@@ -95,6 +95,32 @@ const MIGRATIONS: string[] = [
     updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
   );
   `,
+  // Requests from the furniture, IKEA, services and business pages (topic), protection against the same
+  // request arriving twice (request_key), the next step with its date, and a log of every change.
+  `
+  ALTER TABLE requests ADD COLUMN topic TEXT;
+  ALTER TABLE requests ADD COLUMN postcode TEXT;
+  ALTER TABLE requests ADD COLUMN source TEXT;
+  ALTER TABLE requests ADD COLUMN request_key TEXT;
+  ALTER TABLE requests ADD COLUMN request_hash TEXT;
+  ALTER TABLE requests ADD COLUMN next_step TEXT;
+  ALTER TABLE requests ADD COLUMN next_note TEXT;
+  ALTER TABLE requests ADD COLUMN due_on TEXT;
+  ALTER TABLE requests ADD COLUMN close_reason TEXT;
+  CREATE UNIQUE INDEX requests_key ON requests(request_key) WHERE request_key IS NOT NULL;
+  CREATE INDEX requests_due ON requests(due_on);
+  CREATE TABLE request_events (
+    id INTEGER PRIMARY KEY,
+    request_id TEXT NOT NULL REFERENCES requests(id) ON DELETE CASCADE,
+    by_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+    field TEXT NOT NULL,
+    before TEXT,
+    after TEXT,
+    note TEXT,
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+  );
+  CREATE INDEX request_events_request ON request_events(request_id, id);
+  `,
 ];
 
 function open() {

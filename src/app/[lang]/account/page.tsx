@@ -5,9 +5,10 @@ import { Projects } from "@/components/Projects";
 import { StatusPill } from "@/components/account/StatusPill";
 import { CloudProjects, LocalProjects, type CloudProject } from "@/components/account/CloudProjects";
 import { getDict, isLocale, type Dict, type Locale } from "@/i18n/dict";
+import { topicLabel } from "@/lib/pages";
 import { currentUser, isStaff } from "@/lib/server/auth";
 import { logout } from "@/lib/server/actions";
-import { listMyRequests, listProjects, type RequestRow } from "@/lib/server/repo";
+import { refOf, listMyRequests, listProjects, type RequestRow } from "@/lib/server/repo";
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
   return { title: getDict((await params).lang).auth.account, robots: { index: false } };
@@ -70,7 +71,7 @@ async function Account({ lang, t }: { lang: Locale; t: Dict }) {
           <p className="mt-2 text-muted">{user.email}{user.role !== "client" ? ` · ${t.staff.roles[user.role]}` : ""}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          {isStaff(user) && <Link href={`/${lang}/staff`} className="btn-primary">{t.auth.staff}</Link>}
+          {isStaff(user) && <Link href={`/${lang}/staff/today`} className="btn-primary">{t.auth.staff}</Link>}
           <form action={logout}>
             <input type="hidden" name="lang" value={lang} />
             <button className="btn-ghost">{t.auth.signOut}</button>
@@ -112,7 +113,7 @@ function RequestItem({ r, lang, t }: { r: RequestRow; lang: Locale; t: Dict }) {
   return (
     <li className="flex flex-wrap items-start justify-between gap-3 p-5 sm:p-6">
       <div className="min-w-0">
-        <p className="font-medium">{t.acc.kinds[r.kind]}</p>
+        <p className="font-medium">{r.topic ? topicLabel(r.topic, lang) : t.acc.kinds[r.kind]} <span className="tnum text-sm font-normal text-muted">№ {refOf(r.id)}</span></p>
         <p className="tnum mt-1 text-sm text-muted">
           {t.acc.sent}: {new Date(r.created_at).toLocaleString(lang, { dateStyle: "medium", timeStyle: "short" })}
           {summary ? ` · ${summary}` : ""}

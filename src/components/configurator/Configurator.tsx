@@ -2,11 +2,12 @@
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
 import { partName } from "@/lib/configurator/partName";
-import { FILLS, FIXED_FILLS, KITCHEN_FILLS, LIMITS, PRESETS, cornerIndexes, hardware, isWall, parts, pick, quote, validate } from "@/lib/configurator/engine";
+import { FILLS, FIXED_FILLS, KITCHEN_FILLS, LIMITS, PRESETS, cornerIndexes, hardware, isWall, parts, pick, validate } from "@/lib/configurator/engine";
 import { boardById, type MaterialSet, type Slot } from "@/lib/configurator/materials";
+import { useEstimate } from "@/lib/configurator/useEstimate";
 import { useMe } from "@/components/auth/useMe";
 import { useConfigurator, useHydrated } from "@/lib/configurator/store";
-import type { Config, DoorType, HandleType } from "@/lib/configurator/types";
+import type { Config, DoorType, HandleType, Quote } from "@/lib/configurator/types";
 import { fmt, type Dict, type Locale } from "@/i18n/dict";
 import { AiAssistant } from "./AiAssistant";
 import { DecorPicker } from "./DecorPicker";
@@ -47,7 +48,7 @@ function worktopLook(name: string) {
   return { color, image: null, gloss: false, wood: color === "#b48a5c" };
 }
 
-export function Configurator({ lang, t, preset, initial, decor, project, materials: M }: { lang: Locale; t: Dict; preset?: string; initial?: Config; decor?: string; project?: string; materials: MaterialSet }) {
+export function Configurator({ lang, t, preset, initial, decor, project, request, estimate, materials: M }: { lang: Locale; t: Dict; preset?: string; initial?: Config; decor?: string; project?: string; request?: string; estimate?: Quote; materials: MaterialSet }) {
   const s = useConfigurator();
   const c = s.config;
   const kitchen = c.type === "kitchen";
@@ -85,11 +86,12 @@ export function Configurator({ lang, t, preset, initial, decor, project, materia
     if (b) st.set(b.usage.includes("front") ? { frontDecor: b.sku } : { bodyDecor: b.sku });
   }, [preset, initial, decor, M]);
 
-  // ?project=<id> opens a project saved in the account.
+  // ?project=<id> opens a project saved in the account; ?request=<id> lets staff open the design a
+  // client sent, whether or not that client has an account.
   useEffect(() => {
-    if (!project) return;
+    if (!project && !request) return;
     let off = false;
-    fetch(`/api/projects/${encodeURIComponent(project)}`)
+    fetch(project ? `/api/projects/${encodeURIComponent(project)}` : `/api/requests/${encodeURIComponent(request!)}/config`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (off || !d?.project) return;
@@ -100,10 +102,10 @@ export function Configurator({ lang, t, preset, initial, decor, project, materia
     return () => {
       off = true;
     };
-  }, [project]);
+  }, [project, request]);
 
   const issues = useMemo(() => validate(c, M), [c, M]);
-  const q = useMemo(() => quote(c, M), [c, M]);
+  const { q, pending, failed } = useEstimate(c, lang, mounted, estimate);
   const P = useMemo(() => parts(c, M), [c, M]);
   const H = useMemo(() => hardware(c, M), [c, M]);
   const worktopName = c.type === "kitchen" ? pick(M, c, "worktop").name : "";
@@ -126,7 +128,7 @@ export function Configurator({ lang, t, preset, initial, decor, project, materia
       const res = await fetch("/api/projects", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ id, name: p?.name ?? `${c.type} ${c.width}×${c.height}`, config: c, total: q.total }),
+        body: JSON.stringify({ id, name: p?.name ?? `${c.type} ${c.width}×${c.height}`, config: c }),
       }).catch(() => null);
       cloud = !!res?.ok;
     }
@@ -134,7 +136,7 @@ export function Configurator({ lang, t, preset, initial, decor, project, materia
     setTimeout(() => setSavedFlash(false), 2000);
   };
   const exportJson = () => {
-    const blob = new Blob([JSON.stringify({ config: c, parts: P, hardware: H, quote: q }, null, 2)], { type: "application/json" });
+    const blob = new Blob([JSON.stringify({ config: c, parts: P, hardware: H, estimate: pending ? null : q }, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = `awa-project-${c.type}-${c.width}x${c.height}.json`;
@@ -162,7 +164,8 @@ export function Configurator({ lang, t, preset, initial, decor, project, materia
           )}
           <div className="absolute bottom-4 left-4 rounded-[var(--radius-md)] bg-white px-4 py-2.5 shadow-[0_12px_30px_-16px_rgba(0,0,0,.35)]">
             <div className="text-xs text-muted">{t.cfg.total}</div>
-            <div className="tnum text-2xl font-semibold tracking-tight sm:text-3xl">{eur(q.total, lang)}</div>
+            <div aria-live="polite" className={`tnum text-2xl font-semibold tracking-tight transition-opacity duration-150 sm:text-3xl ${pending ? "opacity-45" : ""}`}>{q ? eur(q.total, lang) : "…"}</div>
+            {failed && <div className="mt-1 max-w-48 text-xs text-[#9c3b2b]" role="alert">{t.cfg.priceFailed}</div>}
           </div>
         </div>
 
@@ -337,24 +340,25 @@ export function Configurator({ lang, t, preset, initial, decor, project, materia
           </section>
           <section className="card p-5">
             <h2 className="mb-3 display text-2xl">{t.cfg.price}</h2>
-            <dl className="tnum space-y-1.5 text-sm">
-              {q.lines.map((l) => (
+            <dl className={`tnum space-y-1.5 text-sm transition-opacity duration-150 ${pending ? "opacity-45" : ""}`}>
+              {q?.lines.map((l) => (
                 <div key={l.key} className="flex justify-between">
                   <dt className="text-muted">{t.cfg.priceLines[l.key as keyof typeof t.cfg.priceLines]}</dt>
                   <dd>{eur(l.amount, lang)}</dd>
                 </div>
               ))}
-              <div className="flex justify-between border-t border-line pt-2"><dt>{t.cfg.net}</dt><dd>{eur(q.net, lang)}</dd></div>
-              <div className="flex justify-between"><dt className="text-muted">{t.cfg.vat}</dt><dd>{eur(q.vat, lang)}</dd></div>
-              <div className="flex items-baseline justify-between pt-1"><dt className="display text-3xl">{t.cfg.total}</dt><dd className="tnum text-3xl font-semibold tracking-tight">{eur(q.total, lang)}</dd></div>
+              <div className="flex justify-between border-t border-line pt-2"><dt>{t.cfg.net}</dt><dd>{q ? eur(q.net, lang) : "…"}</dd></div>
+              <div className="flex justify-between"><dt className="text-muted">{t.cfg.vat}</dt><dd>{q ? eur(q.vat, lang) : "…"}</dd></div>
+              <div className="flex items-baseline justify-between pt-1"><dt className="display text-3xl">{t.cfg.total}</dt><dd className="tnum text-3xl font-semibold tracking-tight">{q ? eur(q.total, lang) : "…"}</dd></div>
             </dl>
+            <p className="mt-3 text-xs text-muted">{t.cfg.priceNote}</p>
           </section>
         </div>
       </div>
 
       <SpecOutput c={c} m={M} P={P} H={H} t={t.cfg} lang={lang} unit={unit} />
 
-      {sendOpen && <SendDialog t={t.cfg} hasErrors={hasErrors} onClose={() => setSendOpen(false)} payload={{ config: c, quote: q }} projectId={s.projectId} />}
+      {sendOpen && <SendDialog t={t.cfg} hasErrors={hasErrors} onClose={() => setSendOpen(false)} payload={{ config: c }} projectId={s.projectId} />}
     </div>
   );
 }

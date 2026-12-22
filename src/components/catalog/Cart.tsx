@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useState } from "react";
 import type { Dict, Locale } from "@/i18n/dict";
 import { useCart, useCartHydrated } from "@/lib/catalog/cart";
-import { PRICING } from "@/lib/configurator/catalog";
+import { sendLead } from "@/lib/send-lead";
+import { VAT } from "@/lib/configurator/catalog";
 import { ItemImage } from "./ItemImage";
 import { Qty } from "./Qty";
 import { Arrow } from "@/components/Arrow";
@@ -15,6 +16,7 @@ export function Cart({ lang, t }: { lang: Locale; t: Dict }) {
   const { lines, setQty, remove, clear } = useCart();
   const ready = useCartHydrated();
   const [state, setState] = useState<"idle" | "sending" | "sent" | "error">("idle");
+  const [ref, setRef] = useState("");
   const eur = new Intl.NumberFormat(lang, { style: "currency", currency: "EUR" });
   if (!ready) return <div className="mt-10 h-40" />;
   if (state === "sent")
@@ -23,7 +25,7 @@ export function Cart({ lang, t }: { lang: Locale; t: Dict }) {
         <span className="grid h-12 w-12 place-items-center rounded-full bg-ok text-white" aria-hidden>
           <svg width="22" height="22" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 10.5l4 4 8-9" /></svg>
         </span>
-        <p className="max-w-xl text-lg">{c.orderSent}</p>
+        <div className="max-w-xl"><p className="text-lg">{c.orderSent}</p><p className="tnum mt-1 text-sm text-muted">№ {ref}</p></div>
         <Link href={`/${lang}/catalog`} className="btn-ghost btn-arrow">{c.toCatalog} <span className="ar" aria-hidden><Arrow /></span></Link>
       </div>
     );
@@ -39,25 +41,18 @@ export function Cart({ lang, t }: { lang: Locale; t: Dict }) {
       </div>
     );
   const total = rows.reduce((s, r) => s + r.p!.price * r.qty, 0);
-  const net = total / (1 + PRICING.vat);
+  const net = total / (1 + VAT);
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setState("sending");
     const f = new FormData(e.currentTarget);
-    try {
-      const res = await fetch("/api/leads", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ kind: "order", name: f.get("name"), email: f.get("email"), phone: f.get("phone"), city: f.get("city"), message: f.get("message"), order: rows.map((r) => ({ sku: r.sku, name: r.p!.name, qty: r.qty, price: r.p!.price })) }),
-      });
-      if (res.ok) {
-        clear();
-        setState("sent");
-      } else setState("error");
-    } catch {
-      setState("error");
+    const sent = await sendLead({ kind: "order", name: f.get("name"), email: f.get("email"), phone: f.get("phone"), city: f.get("city"), message: f.get("message"), order: rows.map((r) => ({ sku: r.sku, name: r.p!.name, qty: r.qty, price: r.p!.price })) });
+    if (sent) {
+      clear();
+      setRef(sent.ref);
     }
+    setState(sent ? "sent" : "error");
   }
 
   return (

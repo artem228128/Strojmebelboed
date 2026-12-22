@@ -1,4 +1,8 @@
 import { z } from "zod";
+import { DEFAULT_LOCALE } from "@/i18n/dict";
+import { normalizeConfig } from "@/lib/configurator/engine";
+import { getMaterials } from "@/lib/configurator/materials.server";
+import { quote } from "@/lib/configurator/pricing.server";
 import { currentUser } from "@/lib/server/auth";
 import { listProjects, saveProject } from "@/lib/server/repo";
 
@@ -6,7 +10,6 @@ const Save = z.object({
   id: z.string().max(64).optional(),
   name: z.string().trim().min(1).max(200),
   config: z.record(z.string(), z.unknown()),
-  total: z.number().min(0).max(10_000_000),
 });
 
 export async function GET() {
@@ -21,7 +24,10 @@ export async function POST(req: Request) {
   const parsed = Save.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "invalid" }, { status: 400 });
   if (JSON.stringify(parsed.data.config).length > 100_000) return Response.json({ error: "too_large" }, { status: 413 });
-  const id = await saveProject(u.id, parsed.data);
+  // The stored total is always worked out here, never taken from the browser.
+  const m = await getMaterials(DEFAULT_LOCALE);
+  const config = normalizeConfig(parsed.data.config as Parameters<typeof normalizeConfig>[0], m);
+  const id = await saveProject(u.id, { ...parsed.data, config, total: quote(config, m).total });
   if (!id) return Response.json({ error: "forbidden" }, { status: 403 });
   return Response.json({ id });
 }

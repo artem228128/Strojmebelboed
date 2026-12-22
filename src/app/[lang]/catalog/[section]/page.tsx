@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { alternates } from "@/lib/seo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -21,7 +22,9 @@ export function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string; section: string }> }): Promise<Metadata> {
-  return { title: getDict((await params).lang).catalog.title };
+  const { lang, section } = await params;
+  // Filters, sorting and pages all point to the section itself.
+  return { title: getDict(lang).catalog.title, alternates: alternates(lang, `catalog/${section}`) };
 }
 
 export default function Page({ params, searchParams }: { params: Promise<{ lang: string; section: string }>; searchParams: SP }) {

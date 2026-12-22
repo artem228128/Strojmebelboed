@@ -51,17 +51,5 @@ export function decorById(id: string): Decor {
   return DECORS.find((d) => d.id === id) ?? DECORS[0];
 }
 
-// Commercial coefficients — editable from the admin panel in later phases.
-export const PRICING = {
-  wasteFactor: 1.15, // board waste on nesting
-  cutPerM: 0.55, // cutting service per metre
-  edgeServicePerM: 0.7, // edge banding service per metre
-  drillPerPart: 0.8, // CNC drilling per part
-  designFee: 0.05, // share of production cost
-  packaging: 0.03,
-  transportBase: 95, // EUR NL delivery
-  transportPerM3: 28,
-  assembly: 0.12, // installation as share of production cost
-  markup: 1.45, // commercial markup coefficient
-  vat: 0.21, // NL VAT
-};
+/** Dutch VAT. The commercial coefficients live in pricing.server.ts, which never reaches a browser. */
+export const VAT = 0.21;

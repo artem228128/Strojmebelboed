@@ -1,5 +1,7 @@
 // Projects and requests (studio briefs, configurator hand-offs, catalogue orders).
 import { randomUUID } from "node:crypto";
+import { addWorkdays, today } from "@/lib/dates";
+import type { Topic } from "@/lib/topics";
 import { db, now } from "./db";
 import type { Role, User } from "./auth";
 
@@ -7,12 +9,17 @@ export type ProjectStatus = "draft" | "submitted" | "in_review" | "approved" | "
 export type RequestKind = "configurator" | "studio" | "order";
 export type RequestStatus = "new" | "in_progress" | "waiting_client" | "done" | "cancelled";
 export const REQUEST_STATUSES: RequestStatus[] = ["new", "in_progress", "waiting_client", "done", "cancelled"];
+/** What has to happen next on an open request. */
+export const NEXT_STEPS = ["contact", "measure", "design", "offer", "wait_client", "other"] as const;
+export type NextStep = (typeof NEXT_STEPS)[number];
 export const ROLES: Role[] = ["client", "designer", "technologist", "admin"];
 
 export interface ProjectRow { id: string; owner_id: string; name: string; config: string; total: number; status: ProjectStatus; created_at: string; updated_at: string }
 export interface RequestRow {
   id: string; kind: RequestKind; user_id: string | null; project_id: string | null; name: string; email: string; phone: string | null; city: string | null;
   message: string | null; payload: string | null; status: RequestStatus; locale: string; assignee_id: string | null; created_at: string; updated_at: string;
+  topic: Topic | null; postcode: string | null; source: string | null; request_key: string | null; request_hash: string | null;
+  next_step: NextStep | null; next_note: string | null; due_on: string | null; close_reason: string | null;
   assignee_name?: string | null;
 }
 
@@ -40,19 +47,40 @@ export async function deleteProject(ownerId: string, id: string) {
 }
 
 // ---- requests
-export async function createRequest(r: { kind: RequestKind; locale: string; userId: string | null; projectId?: string | null; name: string; email: string; phone?: string | null; city?: string | null; message?: string | null; payload?: unknown }) {
-  const id = randomUUID();
-  await db.run(
-    "INSERT INTO requests (id, kind, locale, user_id, project_id, name, email, phone, city, message, payload) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-    id, r.kind, r.locale, r.userId, r.projectId ?? null, r.name, r.email, r.phone ?? null, r.city ?? null, r.message ?? null, r.payload === undefined ? null : JSON.stringify(r.payload),
-  );
-  if (r.projectId) await db.run("UPDATE projects SET status = 'submitted', updated_at = ? WHERE id = ? AND status = 'draft'", now(), r.projectId);
-  return id;
+export interface NewRequest {
+  kind: RequestKind; locale: string; userId: string | null; name: string; email: string; phone?: string | null; city?: string | null; message?: string | null; payload?: unknown;
+  topic?: Topic | null; postcode?: string | null; source?: string | null; key?: string | null; hash?: string | null;
 }
+/**
+ * Saves a request once per key. The same key again returns the first request (created: false), or a
+ * conflict if the content differs. A new request starts with its next step: answer within one working
+ * day. When only one person works here, it is theirs at once.
+ */
+export async function createRequest(r: NewRequest): Promise<{ id: string; created: boolean; conflict?: boolean }> {
+  const id = randomUUID();
+  const staff = await listStaff();
+  const n = await db.run(
+    `INSERT INTO requests (id, kind, locale, user_id, name, email, phone, city, message, payload, topic, postcode, source, request_key, request_hash, assignee_id, next_step, due_on)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'contact', ?) ON CONFLICT DO NOTHING`,
+    id, r.kind, r.locale, r.userId, r.name, r.email, r.phone || null, r.city || null, r.message || null, r.payload === undefined ? null : JSON.stringify(r.payload),
+    r.topic ?? null, r.postcode || null, r.source || null, r.key ?? null, r.hash ?? null, staff.length === 1 ? staff[0].id : null, addWorkdays(today(), 1),
+  );
+  if (n) return { id, created: true };
+  const first = r.key ? await db.get<{ id: string; request_hash: string | null }>("SELECT id, request_hash FROM requests WHERE request_key = ?", r.key) : undefined;
+  if (!first) throw new Error("request not saved");
+  return { id: first.id, created: false, conflict: first.request_hash !== (r.hash ?? null) };
+}
+export async function linkProject(requestId: string, projectId: string) {
+  await db.run("UPDATE requests SET project_id = ? WHERE id = ?", projectId, requestId);
+  await db.run("UPDATE projects SET status = 'submitted', updated_at = ? WHERE id = ? AND status = 'draft'", now(), projectId);
+}
+/** The short number people see and quote: the start of the id. */
+export const refOf = (id: string) => id.slice(0, 8).toUpperCase();
+
 export function listMyRequests(user: User) {
   return db.all<RequestRow>("SELECT * FROM requests WHERE user_id = ? OR email = ? COLLATE NOCASE ORDER BY created_at DESC", user.id, user.email);
 }
-export function listRequests(filter: { status?: RequestStatus | "open"; kind?: RequestKind; assignee?: string }) {
+export function listRequests(filter: { status?: RequestStatus | "open"; kind?: RequestKind; topic?: Topic; assignee?: string }) {
   const where: string[] = [];
   const args: string[] = [];
   if (filter.status === "open") where.push("r.status IN ('new','in_progress','waiting_client')");
@@ -63,6 +91,11 @@ export function listRequests(filter: { status?: RequestStatus | "open"; kind?: R
   if (filter.kind) {
     where.push("r.kind = ?");
     args.push(filter.kind);
+    if (filter.kind === "studio") where.push("r.topic IS NULL");
+  }
+  if (filter.topic) {
+    where.push("r.topic = ?");
+    args.push(filter.topic);
   }
   if (filter.assignee) {
     where.push("r.assignee_id = ?");
@@ -74,9 +107,17 @@ export function listRequests(filter: { status?: RequestStatus | "open"; kind?: R
 export function getRequest(id: string) {
   return db.get<RequestRow>("SELECT r.*, a.name AS assignee_name FROM requests r LEFT JOIN users a ON a.id = r.assignee_id WHERE r.id = ?", id);
 }
-export async function updateRequest(id: string, patch: { status?: RequestStatus; assigneeId?: string | null }) {
-  if (patch.status) await db.run("UPDATE requests SET status = ?, updated_at = ? WHERE id = ?", patch.status, now(), id);
-  if (patch.assigneeId !== undefined) await db.run("UPDATE requests SET assignee_id = ?, updated_at = ? WHERE id = ?", patch.assigneeId, now(), id);
+export interface RequestPatch { status?: RequestStatus; assignee_id?: string | null; next_step?: NextStep | null; next_note?: string | null; due_on?: string | null; close_reason?: string | null }
+/** Changes a request and logs each field that really changed: who, when, from what to what, and why. */
+export async function updateRequest(before: RequestRow, patch: RequestPatch, by: string, note?: string | null) {
+  const changed = (Object.entries(patch) as [keyof RequestPatch, string | null | undefined][]).filter(([k, v]) => v !== undefined && v !== before[k]);
+  if (!changed.length) return;
+  await db.run(`UPDATE requests SET ${changed.map(([k]) => `${k} = ?`).join(", ")}, updated_at = ? WHERE id = ?`, ...changed.map(([, v]) => v ?? null), now(), before.id);
+  for (const [k, v] of changed) await db.run("INSERT INTO request_events (request_id, by_id, field, before, after, note) VALUES (?, ?, ?, ?, ?, ?)", before.id, by, k, before[k] ?? null, v ?? null, k === "status" ? note || null : null);
+}
+export interface EventRow { id: number; field: keyof RequestPatch; before: string | null; after: string | null; note: string | null; created_at: string; by_name: string | null }
+export function listEvents(requestId: string) {
+  return db.all<EventRow>("SELECT e.*, u.name AS by_name FROM request_events e LEFT JOIN users u ON u.id = e.by_id WHERE e.request_id = ? ORDER BY e.id DESC LIMIT 100", requestId);
 }
 export async function requestCounts() {
   const rows = await db.all<{ status: string; n: number }>("SELECT status, COUNT(*) n FROM requests GROUP BY status");

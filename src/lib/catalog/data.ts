@@ -2,7 +2,8 @@
 // 16 sections → subcategories → products. In production this module is replaced by the
 // supplier feed sync (ids, prices, stock, photos); prices here are demo values in EUR incl. VAT.
 import type { Locale } from "@/i18n/dict";
-import { DECORS, PRICING } from "@/lib/configurator/catalog";
+import { DECORS } from "@/lib/configurator/catalog";
+import { PRICING } from "@/lib/configurator/pricing.server";
 
 export type L = Record<Locale, string>;
 const l = (en: string, nl: string, es: string, ru: string): L => ({ en, nl, es, ru });

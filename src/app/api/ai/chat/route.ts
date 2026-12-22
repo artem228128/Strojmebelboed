@@ -1,7 +1,8 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { FALLBACK, MODEL, PRODUCT_RULES, client, langName } from "@/lib/ai";
-import { normalizeConfig, quote, summary, validate } from "@/lib/configurator/engine";
+import { normalizeConfig, summary, validate } from "@/lib/configurator/engine";
+import { quote } from "@/lib/configurator/pricing.server";
 import type { Config } from "@/lib/configurator/types";
 
 export const maxDuration = 120;

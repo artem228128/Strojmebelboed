@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { alternates } from "@/lib/seo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -20,7 +21,7 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
   const d = await collectionDetail(langOf(lang), id);
   if (!d) return {};
   const t = d.c.t[langOf(lang)];
-  return { title: `${d.c.name} — ${t.title}`, description: t.text, openGraph: { images: [`/collections/${id}.webp`] } };
+  return { title: `${d.c.name} — ${t.title}`, description: t.text, alternates: alternates(lang, `collections/${id}`), openGraph: { images: [`/collections/${id}.webp`] } };
 }
 
 export default function Page({ params }: { params: Promise<{ lang: string; id: string }> }) {

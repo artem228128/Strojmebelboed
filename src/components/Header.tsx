@@ -8,10 +8,11 @@ import { LoadImg } from "./catalog/LoadImg";
 import { refreshMe, useMe } from "./auth/useMe";
 import { Logo } from "./Logo";
 import { Arrow } from "./Arrow";
+import type { Topic } from "@/lib/topics";
 
 interface Sec { id: string; name: string; count: number; image: string | null; subs: { id: string; name: string; count: number }[] }
 
-export function Header({ lang, t, h, cartLabel, auth }: { lang: Locale; t: Dict["nav"] & { catalog: string }; h: Dict["header"]; cartLabel: string; auth: { signIn: string; account: string } }) {
+export function Header({ lang, t, h, cartLabel, auth, sectionNames }: { lang: Locale; t: Dict["nav"] & { catalog: string }; h: Dict["header"]; cartLabel: string; auth: { signIn: string; account: string }; sectionNames: Record<Topic | "design", string> }) {
   const me = useMe().user;
   // Signing in, signing up and signing out all leave these pages: re-check the session then.
   const lastPath = useRef<string | null>(null);
@@ -78,32 +79,44 @@ export function Header({ lang, t, h, cartLabel, auth }: { lang: Locale; t: Dict[
     setMenu(false);
   }
 
-  const links = [
-    { href: `/${lang}/configurator`, label: t.configurator },
-    { href: `/${lang}/collections`, label: t.collections },
-    { href: `/${lang}/studio`, label: t.studio },
+  const links: { href: string; label: string; wide?: boolean }[] = [
+    { href: `/${lang}/furniture`, label: sectionNames.furniture },
+    { href: `/${lang}/configurator`, label: sectionNames.design },
+    { href: `/${lang}/ikea`, label: sectionNames.ikea },
+    { href: `/${lang}/services`, label: sectionNames.services },
+    { href: `/${lang}/business`, label: sectionNames.business },
+    { href: `/${lang}/collections`, label: t.collections, wide: true },
+    { href: `/${lang}/studio`, label: t.studio, wide: true },
   ];
+  const here = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+  // The same page in another language, with its filters or open design (?…) kept.
+  const switchTo = (e: React.MouseEvent, l: Locale) => {
+    if (!window.location.search || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    router.push(`/${l}/${rest}${window.location.search}`);
+  };
   const sec = sections?.[active];
 
   return (
     <>
-      {/* utility bar */}
-      <div className="hidden border-b border-line text-[13px] text-muted md:block">
-        <div className="wrap flex h-10 items-center justify-between gap-6">
-          <div className="flex items-center gap-6">
-            <span className="flex items-center gap-1.5">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" /></svg>
-              {h.location}
-            </span>
-            <Link href={`/${lang}/studio`} className="hover:text-ink">{h.callback}</Link>
-            <Link href={`/${lang}/studio`} className="hover:text-ink">{h.delivery}</Link>
-          </div>
-          <div className="flex items-center gap-6">
-            {!me && <Link href={`/${lang}/account`} className="hover:text-ink">{h.projects}</Link>}
-            <Link href={me ? `/${lang}/account` : `/${lang}/login`} className="font-medium text-ink hover:underline">{me ? me.name : auth.signIn}</Link>
-            <div className="flex items-center gap-1" role="group" aria-label="Language">
+      {/* the site's sections; the shop has its own button in the bar below */}
+      <div className="hidden lg:block">
+        <div className="wrap flex h-12 items-center justify-between gap-6 text-sm">
+          <nav className="flex min-w-0 items-center gap-5 xl:gap-7" aria-label="Main">
+            {links.map((l) => {
+              const on = here(l.href);
+              return (
+                <Link key={l.href} href={l.href} aria-current={on ? "page" : undefined} className={`whitespace-nowrap transition-colors hover:text-ink ${on ? "font-medium text-ink" : "text-muted"} ${l.wide ? "max-xl:hidden" : ""}`}>
+                  {l.label}
+                </Link>
+              );
+            })}
+          </nav>
+          <div className="flex shrink-0 items-center gap-4">
+            <Link href={`/${lang}/account`} className="max-w-40 truncate text-muted hover:text-ink">{me ? me.name : h.projects}</Link>
+            <div className="flex items-center gap-1 text-[13px]" role="group" aria-label="Language">
               {LOCALES.map((l) => (
-                <Link key={l} href={`/${l}/${rest}`} hrefLang={l} aria-current={l === lang ? "true" : undefined} className={`rounded-full px-2 py-0.5 font-medium ${l === lang ? "bg-ink text-white" : "hover:text-ink"}`}>
+                <Link key={l} href={`/${l}/${rest}`} hrefLang={l} onClick={(e) => switchTo(e, l)} aria-current={l === lang ? "true" : undefined} className={`rounded-full px-2 py-0.5 font-medium ${l === lang ? "bg-ink text-white" : "text-muted hover:text-ink"}`}>
                   {LOCALE_NAMES[l]}
                 </Link>
               ))}
@@ -148,13 +161,6 @@ export function Header({ lang, t, h, cartLabel, auth }: { lang: Locale; t: Dict[
                 <input id="hdr-q" name="q" type="search" autoComplete="off" placeholder={h.searchPh} className="h-full min-w-0 flex-1 bg-transparent px-3 text-sm text-white placeholder:text-white/50 focus:outline-none" />
               </div>
             </form>
-            <nav className="hidden items-center gap-5 text-sm xl:flex" aria-label="Main">
-              {links.map((l) => (
-                <Link key={l.href} href={l.href} aria-current={pathname.startsWith(l.href) ? "page" : undefined} className={`whitespace-nowrap transition-colors hover:text-white ${pathname.startsWith(l.href) ? "text-white" : "text-white/65"}`}>
-                  {l.label}
-                </Link>
-              ))}
-            </nav>
             <div className="ml-auto flex items-center gap-1 md:ml-0">
               <Link
                 href={me ? `/${lang}/account` : `/${lang}/login`}
@@ -166,7 +172,7 @@ export function Header({ lang, t, h, cartLabel, auth }: { lang: Locale; t: Dict[
                 {me && <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-[#2f8f46] ring-2 ring-walnut" aria-hidden />}
               </Link>
               <CartLink lang={lang} label={cartLabel} />
-              <button type="button" className="mr-1.5 grid h-11 w-11 place-items-center rounded-full hover:bg-white/10 xl:hidden" onClick={() => setMenu(!menu)} aria-label="Menu" aria-expanded={menu} aria-controls="mobile-nav">
+              <button type="button" className="mr-1.5 grid h-11 w-11 place-items-center rounded-full hover:bg-white/10 lg:hidden" onClick={() => setMenu(!menu)} aria-label="Menu" aria-expanded={menu} aria-controls="mobile-nav">
                 <svg width="20" height="20" viewBox="0 0 22 22" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden>
                   {menu ? <path d="M5 5l12 12M17 5L5 17" /> : <path d="M3 8h16M3 14h16" />}
                 </svg>
@@ -234,18 +240,18 @@ export function Header({ lang, t, h, cartLabel, auth }: { lang: Locale; t: Dict[
           )}
 
           {menu && (
-            <nav id="mobile-nav" className="mt-2 rounded-[var(--radius-md)] bg-white p-3 shadow-[0_30px_60px_-30px_rgba(0,0,0,.45)] xl:hidden" aria-label="Main">
+            <nav id="mobile-nav" className="mt-2 max-h-[calc(100dvh-104px)] overflow-y-auto overscroll-contain rounded-[var(--radius-md)] bg-white p-3 shadow-[0_30px_60px_-30px_rgba(0,0,0,.45)] lg:hidden" aria-label="Main">
               <form action={`/${lang}/catalog/all`} role="search" className="mb-2 flex gap-2 md:hidden">
                 <input name="q" type="search" placeholder={h.searchPh} aria-label={h.searchBtn} className="field" />
               </form>
-              {[{ href: `/${lang}/catalog`, label: t.catalog }, ...links, ...(me ? [{ href: `/${lang}/account`, label: `${auth.account} · ${me.name}` }] : [{ href: `/${lang}/account`, label: h.projects }, { href: `/${lang}/login`, label: auth.signIn }])].map((l) => (
-                <Link key={l.href} href={l.href} className="display flex items-center justify-between border-b border-line px-2 py-4 text-2xl last:border-0">
-                  {l.label} <span aria-hidden className="text-muted">→</span>
+              {[...links.slice(0, 3), { href: `/${lang}/catalog`, label: t.catalog }, ...links.slice(3), ...(me ? [{ href: `/${lang}/account`, label: `${auth.account} · ${me.name}` }] : [{ href: `/${lang}/account`, label: h.projects }, { href: `/${lang}/login`, label: auth.signIn }])].map((l) => (
+                <Link key={l.href} href={l.href} className="display flex min-h-12 items-center justify-between gap-3 border-b border-line px-2 py-3 text-xl last:border-0">
+                  <span className="min-w-0 truncate">{l.label}</span> <span aria-hidden className="shrink-0 text-muted"><Arrow size={14} /></span>
                 </Link>
               ))}
-              <div className="flex gap-1 px-2 py-3 text-sm md:hidden">
+              <div className="flex gap-1 px-2 py-3 text-sm">
                 {LOCALES.map((l) => (
-                  <Link key={l} href={`/${l}/${rest}`} hrefLang={l} className={`rounded-full px-3 py-2 ${l === lang ? "bg-ink text-white" : "border border-line"}`}>
+                  <Link key={l} href={`/${l}/${rest}`} hrefLang={l} onClick={(e) => switchTo(e, l)} className={`rounded-full px-3 py-2 ${l === lang ? "bg-ink text-white" : "border border-line"}`}>
                     {LOCALE_NAMES[l]}
                   </Link>
                 ))}

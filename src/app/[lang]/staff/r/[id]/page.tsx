@@ -3,11 +3,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { StatusPill } from "@/components/account/StatusPill";
-import { fmtDate, NoAccess } from "@/components/staff/StaffNav";
+import { fmtDate, NoAccess, titleOf } from "@/components/staff/StaffNav";
 import { getDict, isLocale, type Dict, type Locale } from "@/i18n/dict";
 import { currentUser, isStaff } from "@/lib/server/auth";
-import { assignRequest, setRequestStatus } from "@/lib/server/actions";
-import { getRequest, REQUEST_STATUSES } from "@/lib/server/repo";
+import { addWorkdays, fmtDay, today } from "@/lib/dates";
+import { choiceLabel } from "@/lib/pages";
+import { staffTexts } from "@/lib/staff-texts";
+import { assignRequest, setNextStep, setRequestStatus } from "@/lib/server/actions";
+import { getRequest, listEvents, listStaff, NEXT_STEPS, refOf, REQUEST_STATUSES, type EventRow, type NextStep, type RequestStatus } from "@/lib/server/repo";
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
   return { title: getDict((await params).lang).staff.title, robots: { index: false } };
@@ -31,8 +34,8 @@ export default async function Page({ params }: { params: Promise<{ lang: string;
 }
 
 type Payload = {
-  room?: string; budget?: string; files?: (string | { key: string; name: string; size: number })[];
-  order?: { sku: string; name?: string; qty: number; price: number }[];
+  room?: string; company?: string; choices?: string[]; budget?: string; files?: (string | { key: string; name: string; size: number })[];
+  order?: { sku: string; name?: string; qty: number; price: number; missing?: boolean }[];
   project?: { config?: { type?: string; width?: number; height?: number; depth?: number }; quote?: { total?: number } };
 };
 
@@ -45,20 +48,38 @@ async function Detail({ lang, t, id }: { lang: Locale; t: Dict; id: string }) {
   const eur = (v: number) => new Intl.NumberFormat(lang, { style: "currency", currency: "EUR" }).format(v);
   const cfg = p.project?.config;
 
+  const s = staffTexts(lang);
+  const events = await listEvents(r.id);
+  const names = new Map((await listStaff()).map((u) => [u.id, u.name]));
+  const open = r.status !== "done" && r.status !== "cancelled";
+  const show = (e: EventRow, v: string | null) =>
+    !v ? s.none
+    : e.field === "status" ? t.acc.rstatus[v as RequestStatus] ?? v
+    : e.field === "assignee_id" ? names.get(v) ?? v
+    : e.field === "next_step" ? s.steps[v as NextStep] ?? v
+    : e.field === "due_on" ? fmtDay(lang, v)
+    : v;
+
   const facts: [string, React.ReactNode][] = [
     [t.staff.client, <><span className="block">{r.name}</span><a className="block underline underline-offset-4" href={`mailto:${r.email}`}>{r.email}</a>{r.phone && <a className="block" href={`tel:${r.phone}`}>{r.phone}</a>}</>],
     [t.staff.created, fmtDate(lang, r.created_at)],
+    [s.ref, refOf(r.id)],
+    ...(p.company ? [[s.company, p.company] as [string, string]] : []),
+    ...(r.topic && p.choices?.length ? [[s.choices, p.choices.map((c) => choiceLabel(r.topic!, c, lang)).join(", ")] as [string, string]] : []),
+    ...(r.postcode ? [[s.postcode, r.postcode] as [string, string]] : []),
     ...(r.city ? [[t.staff.city, r.city] as [string, string]] : []),
     ...(p.room ? [[t.staff.room, p.room] as [string, string]] : []),
     ...(p.budget ? [[t.staff.budget, p.budget] as [string, string]] : []),
     [t.staff.assignee, r.assignee_name ?? t.staff.unassigned],
+    ...(r.close_reason ? [[s.fields.close_reason, r.close_reason] as [string, string]] : []),
+    ...(r.source ? [[s.from, r.source] as [string, string]] : []),
   ];
 
   return (
     <>
       <Link href={`/${lang}/staff`} className="text-sm text-muted hover:text-ink">← {t.staff.requests}</Link>
       <div className="mt-3 flex flex-wrap items-center gap-3">
-        <h1 className="display text-[clamp(30px,2.4vw+14px,46px)]">{t.acc.kinds[r.kind]}</h1>
+        <h1 className="display text-[clamp(30px,2.4vw+14px,46px)]">{titleOf(r, lang, t)}</h1>
         <StatusPill status={r.status} label={t.acc.rstatus[r.status]} />
       </div>
 
@@ -89,7 +110,8 @@ async function Detail({ lang, t, id }: { lang: Locale; t: Dict; id: string }) {
                   {p.project?.quote?.total ? ` · ${eur(p.project.quote.total)}` : ""}
                 </p>
               </div>
-              {r.project_id && <Link href={`/${lang}/configurator?project=${r.project_id}`} className="btn-primary">{t.acc.open}</Link>}
+              {/* The design as it was sent; a guest has no project of their own. */}
+              <Link href={r.project_id ? `/${lang}/configurator?project=${r.project_id}` : `/${lang}/configurator?request=${r.id}`} className="btn-primary">{t.acc.open}</Link>
             </div>
           )}
 
@@ -100,7 +122,7 @@ async function Detail({ lang, t, id }: { lang: Locale; t: Dict; id: string }) {
                 <tbody className="divide-y divide-line">
                   {p.order.map((i) => (
                     <tr key={i.sku}>
-                      <td className="py-2 pr-3"><Link href={`/${lang}/catalog/p/${i.sku}`} className="underline-offset-4 hover:underline">{i.name ?? i.sku}</Link><span className="block text-xs text-muted">{i.sku}</span></td>
+                      <td className="py-2 pr-3"><Link href={`/${lang}/catalog/p/${i.sku}`} className="underline-offset-4 hover:underline">{i.name ?? i.sku}</Link><span className="block text-xs text-muted">{i.sku}{i.missing ? <b className="ml-2 font-medium text-[#9c3b2b]">{s.missing}</b> : null}</span></td>
                       <td className="tnum whitespace-nowrap py-2 pr-3 text-right">{i.qty} ×</td>
                       <td className="tnum whitespace-nowrap py-2 text-right">{eur(i.qty * i.price)}</td>
                     </tr>
@@ -137,9 +159,38 @@ async function Detail({ lang, t, id }: { lang: Locale; t: Dict; id: string }) {
               </ul>
             </div>
           ) : null}
+
+          {events.length > 0 && (
+            <div className="rounded-[var(--radius-lg)] bg-white p-6">
+              <h2 className="text-xs uppercase tracking-wide text-muted">{s.history}</h2>
+              <ol className="mt-3 divide-y divide-line text-sm">
+                {events.map((e) => (
+                  <li key={e.id} className="py-3">
+                    <p><span className="text-muted">{s.fields[e.field] ?? e.field}:</span> {show(e, e.before)} → <span className="font-medium">{show(e, e.after)}</span></p>
+                    {e.note && <p className="mt-1">{e.note}</p>}
+                    <p className="tnum mt-1 text-xs text-muted">{fmtDate(lang, e.created_at)} · {e.by_name ?? s.system}</p>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
         </div>
 
-        <aside className="space-y-4">
+        <aside className="space-y-4 max-lg:order-first">
+          {open && (
+            <form key={`${r.next_step}|${r.next_note}|${r.due_on}`} action={setNextStep} className="rounded-[var(--radius-lg)] bg-white p-6">
+              <input type="hidden" name="id" value={r.id} />
+              <label className="label" htmlFor="ns">{s.next}</label>
+              <select id="ns" name="step" defaultValue={r.next_step ?? "contact"} className="field">
+                {NEXT_STEPS.map((x) => <option key={x} value={x}>{s.steps[x]}</option>)}
+              </select>
+              <label className="label mt-4" htmlFor="nd">{s.due}</label>
+              <input id="nd" type="date" name="due" required defaultValue={r.due_on ?? addWorkdays(today(), 1)} className="field" />
+              <label className="label mt-4" htmlFor="nn">{s.note}</label>
+              <textarea id="nn" name="note" rows={2} maxLength={300} defaultValue={r.next_note ?? ""} className="field" />
+              <button className="btn-primary mt-3 w-full">{s.saveStep}</button>
+            </form>
+          )}
           <div className="rounded-[var(--radius-lg)] bg-white p-6">
             {r.assignee_id === user.id ? (
               <form action={assignRequest}>
@@ -159,6 +210,8 @@ async function Detail({ lang, t, id }: { lang: Locale; t: Dict; id: string }) {
               <select id="st" name="status" defaultValue={r.status} className="field">
                 {REQUEST_STATUSES.map((s) => <option key={s} value={s}>{t.acc.rstatus[s]}</option>)}
               </select>
+              <label className="label mt-4" htmlFor="rs">{s.reason}</label>
+              <textarea id="rs" name="reason" rows={2} maxLength={500} className="field" />
               <button className="btn-primary mt-3 w-full">{t.staff.save}</button>
             </form>
           </div>

@@ -3,7 +3,7 @@ import { Cart } from "@/components/catalog/Cart";
 import { getDict, isLocale, type Locale } from "@/i18n/dict";
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
-  return { title: getDict((await params).lang).catalog.cartTitle };
+  return { title: getDict((await params).lang).catalog.cartTitle, robots: { index: false } };
 }
 
 export default async function Page({ params }: { params: Promise<{ lang: string }> }) {

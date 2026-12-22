@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { alternates } from "@/lib/seo";
 import Link from "next/link";
 import { SectionsSkeleton } from "@/components/catalog/Skeletons";
 import { Suspense } from "react";
@@ -8,7 +9,8 @@ import { getDict, isLocale, type Locale } from "@/i18n/dict";
 import { getSectionTree } from "@/lib/catalog/source";
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
-  return { title: getDict((await params).lang).catalog.title };
+  const { lang } = await params;
+  return { title: getDict(lang).catalog.title, alternates: alternates(lang, "catalog") };
 }
 
 export default async function Page({ params }: { params: Promise<{ lang: string }> }) {

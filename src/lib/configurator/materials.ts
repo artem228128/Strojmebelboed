@@ -1,6 +1,7 @@
 // What the configurator builds from: boards, edge bands, back panels and hardware.
 // On the site this set comes from the real catalogue (materials.server.ts); the demo set
 // below keeps the engine working where no catalogue is loaded (AI prompts, tests, the home page).
+// Cost fields are filled on the server only: publicMaterials() removes them before a set goes to a browser.
 import { DECORS, EDGE_PRICE_PER_M, HANDLES, HARDWARE, HDF_PRICE_PER_M2 } from "./catalog";
 
 export type Slot = "hinge" | "runner" | "pin" | "screw" | "leg" | "rod" | "ledStrip" | "ledProfile" | "bar" | "knob" | "gola" | "push" | "track" | "rollers" | "hanger" | "worktop";
@@ -12,7 +13,7 @@ export interface EdgeRef {
   sku: string;
   name: string;
   t: number; // mm
-  cost: number; // EUR per metre, excl. VAT
+  cost?: number; // EUR per metre, excl. VAT; server only
   price: number; // EUR per metre, shop price incl. VAT
 }
 
@@ -29,7 +30,7 @@ export interface Board {
   L: number; // sheet, mm
   W: number;
   T: number;
-  cost: number; // EUR per sheet, excl. VAT
+  cost?: number; // EUR per sheet, excl. VAT; server only
   price: number; // EUR per sheet, shop price incl. VAT
   image: string | null;
   color: string; // preview colour until the texture loads
@@ -41,7 +42,7 @@ export interface Board {
 export interface HwOption {
   sku: string | null; // null: not in the catalogue, priced as an estimate
   name: string;
-  cost: number; // EUR per unit, excl. VAT
+  cost?: number; // EUR per unit, excl. VAT; server only
   price: number; // EUR per unit incl. VAT
   unit: string; // as sold: "шт", "к-т", "м.п."
   len: number | null; // mm, for profiles, rails and runners
@@ -54,7 +55,7 @@ export interface BackPanel {
   name: string;
   L: number;
   W: number;
-  cost: number;
+  cost?: number; // EUR excl. VAT; server only
   price: number;
 }
 
@@ -63,7 +64,7 @@ export interface MaterialSet {
   boards: Board[];
   hdf: BackPanel;
   hw: Record<Slot, HwOption[]>;
-  edgeFallback: { cost: number; price: number }; // per metre, when a board has no matched edge band
+  edgeFallback: { price: number }; // per metre, when a board has no matched edge band
 }
 
 /** A preview colour for a decor's shade, before its photo has loaded. */
@@ -88,7 +89,7 @@ export const SHADE_COLOR: Record<string, string> = {
 // ---------- demo set ----------
 const VAT = 1.21;
 const DEMO_SHEET = { L: 2800, W: 2070 };
-const demoHw = (name: string, cost: number, unit = "шт", len: number | null = null): HwOption => ({ sku: null, name, cost, price: Math.round(cost * VAT * 100) / 100, unit, len, image: null, inStock: true });
+const demoHw = (name: string, cost: number, unit = "шт", len: number | null = null): HwOption => ({ sku: null, name, price: Math.round(cost * VAT * 100) / 100, unit, len, image: null, inStock: true });
 
 export const DEMO_SET: MaterialSet = {
   real: false,
@@ -106,7 +107,6 @@ export const DEMO_SET: MaterialSet = {
       grain: "long",
       ...DEMO_SHEET,
       T: 18,
-      cost,
       price: Math.round(cost * VAT * 100) / 100,
       image: null,
       color: d.color,
@@ -114,7 +114,7 @@ export const DEMO_SET: MaterialSet = {
       usage: d.usage,
     } satisfies Board;
   }),
-  hdf: { sku: null, name: "HDF 3 mm white", L: 2800, W: 2070, cost: Math.round(HDF_PRICE_PER_M2 * 5.796 * 100) / 100, price: Math.round(HDF_PRICE_PER_M2 * 5.796 * VAT * 100) / 100 },
+  hdf: { sku: null, name: "HDF 3 mm white", L: 2800, W: 2070, price: Math.round(HDF_PRICE_PER_M2 * 5.796 * VAT * 100) / 100 },
   hw: {
     hinge: [demoHw(HARDWARE.hinge.name, HARDWARE.hinge.price)],
     runner: [demoHw(HARDWARE.runner.name, HARDWARE.runner.price, "к-т", 500)],
@@ -133,7 +133,7 @@ export const DEMO_SET: MaterialSet = {
     hanger: [demoHw(HARDWARE.hanger.name, HARDWARE.hanger.price, "к-т")],
     worktop: [demoHw(HARDWARE.worktop.name, HARDWARE.worktop.price, "шт", 3050)],
   },
-  edgeFallback: { cost: EDGE_PRICE_PER_M, price: Math.round(EDGE_PRICE_PER_M * VAT * 100) / 100 },
+  edgeFallback: { price: Math.round(EDGE_PRICE_PER_M * VAT * 100) / 100 },
 };
 
 /** Fills empty slots of a real set with the demo estimate, so every part has a price. */

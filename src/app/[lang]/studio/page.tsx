@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
+import { alternates } from "@/lib/seo";
 import Link from "next/link";
 import { StudioForm } from "@/components/StudioForm";
 import { Arrow } from "@/components/Arrow";
 import { getDict } from "@/i18n/dict";
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
-  return { title: getDict((await params).lang).studio.title };
+  const { lang } = await params;
+  return { title: getDict(lang).studio.title, alternates: alternates(lang, "studio") };
 }
 
 export default async function Page({ params }: { params: Promise<{ lang: string }> }) {

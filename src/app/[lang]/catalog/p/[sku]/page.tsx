@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { alternates } from "@/lib/seo";
 import Link from "next/link";
 import { ProductSkeleton } from "@/components/catalog/Skeletons";
 import { notFound } from "next/navigation";
@@ -24,7 +25,7 @@ export async function generateMetadata({ params }: { params: P }): Promise<Metad
   const lang = (isLocale(raw) ? raw : "nl") as Locale;
   const t = getDict(lang).catalog;
   const { items } = await getItems(lang, t);
-  return { title: items.find((x) => x.sku === sku)?.name ?? t.title };
+  return { title: items.find((x) => x.sku === sku)?.name ?? t.title, alternates: alternates(lang, `catalog/p/${encodeURIComponent(sku)}`) };
 }
 
 export default function Page({ params }: { params: P }) {

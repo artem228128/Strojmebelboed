@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { alternates } from "@/lib/seo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { LOCALES, getDict, isLocale, type Locale } from "@/i18n/dict";
@@ -12,7 +13,7 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: { params: Promise<{ lang: string; doc: string }> }): Promise<Metadata> {
   const { lang, doc } = await params;
   if (!isLocale(lang) || !isDoc(doc)) return {};
-  return { title: LEGAL[doc][lang].title, alternates: { languages: Object.fromEntries(LOCALES.map((l) => [l, `/${l}/legal/${doc}`])) } };
+  return { title: LEGAL[doc][lang].title, alternates: alternates(lang, `legal/${doc}`) };
 }
 
 export default async function Page({ params }: { params: Promise<{ lang: string; doc: string }> }) {

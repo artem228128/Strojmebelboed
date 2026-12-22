@@ -1,7 +1,6 @@
-import { PRICING } from "./catalog";
 import { DEMO_SET, SLOTS, boardById, resolveBoardId, runnerFamily, type Board, type HwOption, type MaterialSet, type Slot } from "./materials";
 import { nest, type Sheet } from "./nesting";
-import type { Config, FillType, FurnitureType, HardwareItem, Issue, Part, Quote, Section } from "./types";
+import type { Config, FillType, FurnitureType, HardwareItem, Issue, Part, Section } from "./types";
 
 export const T = 18; // board thickness, mm
 export const BACK_T = 4; // HDF back panel
@@ -465,7 +464,7 @@ function carcassHardware(c: Config, m: MaterialSet): HardwareItem[] {
     if (!(qty > 0)) return;
     const existing = items.find((x) => x.id === slot && x.sku === o.sku && x.name === o.name);
     if (existing) existing.qty += qty;
-    else items.push({ id: slot, sku: o.sku, name: o.name, qty, unit: o.unit, unitPrice: o.cost, price: o.price, image: o.image });
+    else items.push({ id: slot, sku: o.sku, name: o.name, qty, unit: o.unit, cost: o.cost, price: o.price, image: o.image });
   };
   /** Metres of a profile or rail: by the metre, or whole bars of the length it is sold in. */
   const run = (slot: Slot, metres: number) => {
@@ -617,7 +616,7 @@ export function kitchenWalls(c: Config): WallRun[] {
   return runs;
 }
 
-const isKitchen = (c: Config) => c.type === "kitchen";
+export const isKitchen = (c: Config) => c.type === "kitchen";
 
 /** Every carcass of a kitchen with its part-name prefix and where its units start in the overall numbering. */
 function kitchenCarcasses(c: Config) {
@@ -654,7 +653,7 @@ export function hardware(c: Config, m: MaterialSet = DEMO_SET): HardwareItem[] {
   // Each stretch of worktop is cut from its own lengths; a side run's worktop starts past the main one's depth.
   const len = top.len || 3050;
   const pieces = kitchenRuns(c).reduce((a, r) => a + worktopSpans(r).reduce((b, [x0, x1]) => b + Math.ceil((x1 - x0) / len), 0), 0);
-  if (pieces > 0) items.push({ id: "worktop", sku: top.sku, name: top.name, qty: pieces, unit: top.unit, unitPrice: top.cost, price: top.price, image: top.image });
+  if (pieces > 0) items.push({ id: "worktop", sku: top.sku, name: top.name, qty: pieces, unit: top.unit, cost: top.cost, price: top.price, image: top.image });
   return items;
 }
 
@@ -713,52 +712,8 @@ export function edgesOf(P: Part[], m: MaterialSet) {
   }
   return [...out.values()].map((e) => {
     const ref = e.front ? e.board.edge?.front ?? e.board.edge?.body : e.board.edge?.body ?? e.board.edge?.front;
-    return { ...e, metres: Math.ceil(e.metres), ref: ref ?? null, cost: ref?.cost ?? m.edgeFallback.cost, price: ref?.price ?? m.edgeFallback.price };
+    return { ...e, metres: Math.ceil(e.metres), ref: ref ?? null, cost: ref?.cost, price: ref?.price ?? m.edgeFallback.price };
   });
-}
-
-export function quote(c: Config, m: MaterialSet = DEMO_SET): Quote {
-  const P = parts(c, m);
-  const maps = sheetsOf(c, m, P);
-  let board = 0;
-  let hdf = 0;
-  for (const s of maps) {
-    if (s.board) board += s.sheets.length * s.board.cost;
-    else hdf += s.sheets.length * m.hdf.cost;
-  }
-  const edges = edgesOf(P, m);
-  const edgeMetres = edges.reduce((a, e) => a + e.metres, 0);
-  const edgeCost = edges.reduce((a, e) => a + e.metres * e.cost, 0) + edgeMetres * PRICING.edgeServicePerM;
-  let cut = 0;
-  let drill = 0;
-  for (const p of P) {
-    cut += ((2 * (p.length + p.width)) / 1000) * p.qty;
-    drill += p.qty;
-  }
-  const ops = cut * PRICING.cutPerM + drill * PRICING.drillPerPart;
-  const hw = hardware(c, m).reduce((a, h) => a + h.qty * h.unitPrice, 0);
-  const production = board + hdf + edgeCost + ops + hw;
-  const design = production * PRICING.designFee;
-  const packaging = production * PRICING.packaging;
-  const commercial = (production + design + packaging) * (PRICING.markup - 1);
-  const volume = ((c.width + (isKitchen(c) && c.wing ? c.wing.length : 0)) * (isKitchen(c) ? (c.upper === false ? 900 : 2170) : c.height) * c.depth) / 1e9;
-  const transport = PRICING.transportBase + volume * PRICING.transportPerM3;
-  const assembly = production * PRICING.assembly + 60;
-
-  const r = (v: number) => Math.round(v * 100) / 100;
-  const lines = [
-    { key: "materials", amount: r(board + hdf + edgeCost) },
-    { key: "operations", amount: r(ops) },
-    { key: "hardware", amount: r(hw) },
-    { key: "design", amount: r(design) },
-    { key: "packaging", amount: r(packaging) },
-    { key: "service", amount: r(commercial) },
-    { key: "transport", amount: r(transport) },
-    { key: "assembly", amount: r(assembly) },
-  ];
-  const net = r(lines.reduce((a, l) => a + l.amount, 0));
-  const vat = r(net * PRICING.vat);
-  return { lines, net, vat, total: r(net + vat) };
 }
 
 export interface ShopLine {
