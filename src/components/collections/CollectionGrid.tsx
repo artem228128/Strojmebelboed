@@ -34,7 +34,7 @@ export function CollectionGrid({ lang, cards, rooms, t, price }: { lang: string;
                 <h2 className="display text-3xl">
                   <Link href={`/${lang}/collections/${c.id}`} className="after:absolute after:inset-0">{c.name}</Link>
                 </h2>
-                <span className="tnum shrink-0 text-sm text-muted">{t.from} <b className="text-base font-medium text-ink">{price[c.id]}</b></span>
+                <span className="tnum shrink-0 text-base font-medium">{price[c.id]}</span>
               </div>
               <p className="mt-1 font-medium">{c.title}</p>
               <p className="mt-2 line-clamp-2 flex-1 text-sm text-muted">{c.text}</p>

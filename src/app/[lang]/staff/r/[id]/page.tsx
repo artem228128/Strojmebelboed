@@ -7,7 +7,13 @@ import { fmtDate, NoAccess, titleOf } from "@/components/staff/StaffNav";
 import { getDict, isLocale, type Dict, type Locale } from "@/i18n/dict";
 import { currentUser, isStaff } from "@/lib/server/auth";
 import { addWorkdays, fmtDay, today } from "@/lib/dates";
+import { priceTexts } from "@/lib/price-texts";
 import { choiceLabel } from "@/lib/pages";
+import type { Quote, Service } from "@/lib/configurator/types";
+import type { IkeaList } from "@/lib/ikea/model";
+import type { IkeaResult } from "@/lib/ikea/price.server";
+import { missingText, quoteTexts } from "@/lib/quote-texts";
+import { IkeaCard } from "@/components/staff/IkeaCard";
 import { staffTexts } from "@/lib/staff-texts";
 import { assignRequest, setNextStep, setRequestStatus } from "@/lib/server/actions";
 import { getRequest, listEvents, listStaff, NEXT_STEPS, refOf, REQUEST_STATUSES, type EventRow, type NextStep, type RequestStatus } from "@/lib/server/repo";
@@ -36,7 +42,8 @@ export default async function Page({ params }: { params: Promise<{ lang: string;
 type Payload = {
   room?: string; company?: string; choices?: string[]; budget?: string; files?: (string | { key: string; name: string; size: number })[];
   order?: { sku: string; name?: string; qty: number; price: number; missing?: boolean }[];
-  project?: { config?: { type?: string; width?: number; height?: number; depth?: number }; quote?: { total?: number } };
+  project?: { config?: { type?: string; width?: number; height?: number; depth?: number }; quote?: Quote; service?: Service };
+  ikea?: IkeaList & { result: IkeaResult };
 };
 
 async function Detail({ lang, t, id }: { lang: Locale; t: Dict; id: string }) {
@@ -49,6 +56,7 @@ async function Detail({ lang, t, id }: { lang: Locale; t: Dict; id: string }) {
   const cfg = p.project?.config;
 
   const s = staffTexts(lang);
+  const q = quoteTexts(lang);
   const events = await listEvents(r.id);
   const names = new Map((await listStaff()).map((u) => [u.id, u.name]));
   const open = r.status !== "done" && r.status !== "cancelled";
@@ -109,11 +117,23 @@ async function Detail({ lang, t, id }: { lang: Locale; t: Dict; id: string }) {
                   {t.cfg.presets[cfg.type as keyof Dict["cfg"]["presets"]] ?? cfg.type} · {cfg.width}×{cfg.height}×{cfg.depth} mm
                   {p.project?.quote?.total ? ` · ${eur(p.project.quote.total)}` : ""}
                 </p>
+                {p.project?.quote?.status && (
+                  <p className="tnum mt-1 text-sm text-muted">
+                    {[
+                      p.project.quote.missing.length ? `${q.without} ${missingText(p.project.quote.missing, lang)}` : q.validUntil.replace("{d}", fmtDay(lang, p.project.quote.validUntil)),
+                      p.project.service?.assembly === false ? q.noAssembly : null,
+                      p.project.service?.postcode ? `${q.postcode}: ${p.project.service.postcode}` : null,
+                      `${priceTexts(lang).rules}: ${priceTexts(lang).version.replace("{n}", String(p.project.quote.rules))}`,
+                    ].filter(Boolean).join(" · ")}
+                  </p>
+                )}
               </div>
               {/* The design as it was sent; a guest has no project of their own. */}
               <Link href={r.project_id ? `/${lang}/configurator?project=${r.project_id}` : `/${lang}/configurator?request=${r.id}`} className="btn-primary">{t.acc.open}</Link>
             </div>
           )}
+
+          {p.ikea?.result && <IkeaCard list={p.ikea} result={p.ikea.result} lang={lang} t={t} />}
 
           {p.order?.length ? (
             <div className="overflow-x-auto rounded-[var(--radius-lg)] bg-white p-6">

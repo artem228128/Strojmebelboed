@@ -66,9 +66,23 @@ export interface PriceLine {
   amount: number;
 }
 
+/** What the client wants done besides the furniture itself. */
+export interface Service {
+  assembly?: boolean; // false: delivery only, the client installs it
+  postcode?: string;
+}
+
 export interface Quote {
+  /** "incomplete": something has no known price, so `total` covers only the lines shown. */
+  status: "estimate" | "incomplete";
   lines: PriceLine[];
   net: number;
   vat: number;
   total: number;
+  /** What has no price yet: "material", "delivery", "assembly", "prices" (the rules are out of date), "rows". */
+  missing: string[];
+  /** What the price leaves out on purpose or doesn't know yet: "assembly", "zone". */
+  exclusions: string[];
+  validUntil: string;
+  rules: number; // version of the price rules
 }

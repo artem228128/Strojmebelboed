@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { alternates } from "@/lib/seo";
 import Link from "next/link";
 import { SectionsSkeleton } from "@/components/catalog/Skeletons";
+import { connection } from "next/server";
 import { Suspense } from "react";
+import { KitCards } from "@/components/catalog/KitCards";
 import { ItemImage } from "@/components/catalog/ItemImage";
 import { Arrow } from "@/components/Arrow";
 import { getDict, isLocale, type Locale } from "@/i18n/dict";
@@ -30,11 +32,17 @@ export default async function Page({ params }: { params: Promise<{ lang: string 
           <button type="submit" className="btn-primary">{t.searchLabel}</button>
         </form>
       </div>
+      <Suspense fallback={null}><Kits lang={lang} /></Suspense>
       <Suspense fallback={<SectionsSkeleton />}>
         <Sections lang={lang} />
       </Suspense>
     </div>
   );
+}
+
+async function Kits({ lang }: { lang: Locale }) {
+  await connection();
+  return <KitCards lang={lang} max={3} heading />;
 }
 
 async function Sections({ lang }: { lang: Locale }) {

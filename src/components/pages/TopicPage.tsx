@@ -2,6 +2,8 @@ import type { Locale } from "@/i18n/dict";
 import { Arrow } from "@/components/Arrow";
 import { CHOICES, PAGES, pageUi } from "@/lib/pages";
 import type { Topic } from "@/lib/topics";
+import { getDict } from "@/i18n/dict";
+import { IkeaBuilder } from "./IkeaBuilder";
 import { TopicForm } from "./TopicForm";
 
 /** What we offer on the left, the request form beside it. Used by IKEA, services and business. */
@@ -12,6 +14,7 @@ export function TopicPage({ topic, lang }: { topic: Topic; lang: Locale }) {
       <h1 className="display enter max-w-4xl text-balance text-[clamp(36px,3.4vw+14px,68px)]">{p.title[lang]}</h1>
       <p className="lead enter enter-2 mt-4 max-w-2xl text-pretty sm:mt-5">{p.lead[lang]}</p>
       <a href="#request" className="btn-primary btn-lg btn-arrow mt-7 lg:!hidden">{p.formTitle[lang]} <span className="ar" aria-hidden><Arrow /></span></a>
+      {topic === "ikea" && <IkeaBuilder lang={lang} t={{ cfg: getDict(lang).cfg, catalog: getDict(lang).catalog }} />}
       <div className="mt-12 grid grid-cols-1 gap-12 lg:mt-16 lg:grid-cols-12 lg:gap-8">
         <section className="lg:col-span-5" aria-labelledby="t-list">
           <h2 id="t-list" className="text-xl font-semibold">{p.listTitle[lang]}</h2>

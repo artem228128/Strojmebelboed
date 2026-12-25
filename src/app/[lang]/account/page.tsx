@@ -8,7 +8,7 @@ import { getDict, isLocale, type Dict, type Locale } from "@/i18n/dict";
 import { topicLabel } from "@/lib/pages";
 import { currentUser, isStaff } from "@/lib/server/auth";
 import { logout } from "@/lib/server/actions";
-import { refOf, listMyRequests, listProjects, type RequestRow } from "@/lib/server/repo";
+import { refOf, listMyRequests, listProjects, listVersions, type RequestRow } from "@/lib/server/repo";
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
   return { title: getDict((await params).lang).auth.account, robots: { index: false } };
@@ -57,9 +57,10 @@ async function Account({ lang, t }: { lang: Locale; t: Dict }) {
       </>
     );
 
+  const versions = await listVersions(user.id);
   const projects: CloudProject[] = (await listProjects(user.id)).map((p) => {
     const c = JSON.parse(p.config) as { type?: string; width?: number; height?: number; depth?: number };
-    return { id: p.id, name: p.name, type: c.type ?? "", size: `${c.width}×${c.height}×${c.depth} mm`, total: p.total, status: p.status, updatedAt: p.updated_at };
+    return { id: p.id, name: p.name, type: c.type ?? "", size: `${c.width}×${c.height}×${c.depth} mm`, total: p.total, status: p.status, updatedAt: p.updated_at, versions: versions.filter((v) => v.project_id === p.id).slice(1, 11).map((v) => ({ n: v.n, total: v.total, at: v.created_at })) };
   });
   const requests = await listMyRequests(user);
 

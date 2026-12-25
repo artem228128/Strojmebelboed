@@ -5,6 +5,10 @@ import { cacheLife, cacheTag } from "next/cache";
 import { connection } from "next/server";
 import { getDict, type Dict, type Locale } from "@/i18n/dict";
 import { PRODUCTS, SECTIONS } from "./data";
+import { cents } from "@/lib/pricing/money";
+import type { PriceMap } from "@/lib/pricing/list";
+import type { Rules } from "@/lib/pricing/rules";
+import { currentPriceList, currentRules } from "@/lib/pricing/store.server";
 import type { Item } from "./types";
 import { withEdits } from "./edits";
 
@@ -27,12 +31,32 @@ async function readSource(): Promise<{ mtime: number; read: () => Promise<string
 }
 
 // Price policy: supplier prices are UAH incl. Ukrainian VAT 20 %. Converted to EUR excl. VAT,
-// multiplied by the Strojmebelboed markup and shown incl. Dutch VAT 21 %. Set in .env.local.
-const UAH_PER_EUR = Number(process.env.UAH_PER_EUR ?? 48);
-const MARKUP = Number(process.env.CATALOG_MARKUP ?? 1);
-export const toEur = (uah: number) => Math.round(((uah / 1.2 / UAH_PER_EUR) * MARKUP * 1.21) * 100) / 100;
-/** The supplier's price in EUR excl. VAT: what the workshop pays. */
-export const costEur = (uah: number) => Math.round((uah / 1.2 / UAH_PER_EUR) * 100) / 100;
+// multiplied by the Strojmebelboed markup and shown incl. Dutch VAT 21 %. The rate and the markup are
+// price rules, set in the admin panel; a price list uploaded there replaces the imported prices.
+export interface Pricer {
+  key: string; // changes when any price may have changed
+  /** EUR excl. VAT: what the workshop pays. */
+  cost: (sku: string, uah: number) => number;
+  /** EUR incl. VAT: what the shop asks. */
+  price: (sku: string, uah: number) => number;
+  stock: (sku: string, imported: boolean) => boolean;
+}
+export function pricer(r: Pick<Rules, "uahPerEur" | "catalogMarkup">, prices: PriceMap, key: string): Pricer {
+  const net = (sku: string, uah: number) => {
+    const e = Object.hasOwn(prices, sku) ? prices[sku] : undefined;
+    return e ? (e[1] === "EUR" ? e[0] : e[0] / r.uahPerEur) : uah / 1.2 / r.uahPerEur;
+  };
+  return {
+    key,
+    cost: (sku, uah) => cents(net(sku, uah)),
+    price: (sku, uah) => cents(net(sku, uah) * (1 + r.catalogMarkup / 100) * 1.21),
+    stock: (sku, imported) => (Object.hasOwn(prices, sku) ? prices[sku][2] ?? imported : imported),
+  };
+}
+export async function currentPricer(fresh = false): Promise<Pricer> {
+  const [v, l] = await Promise.all([currentRules(fresh), currentPriceList(fresh)]);
+  return pricer(v.rules, l.prices, `${v.rev}|${l.rev}`);
+}
 
 interface Raw {
   url: string;
@@ -63,15 +87,36 @@ function catName(name: string) {
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
-let cache: { mtime: number; loadedAt: number; items: Item[] } | null = null;
+let cache: { mtime: number; loadedAt: number; items: Item[]; uah: number[] } | null = null;
+let priced: { of: Item[]; key: string; items: Item[] } | null = null;
 const RELOAD_MS = 60_000; // the file grows while an import runs: re-read at most once a minute
 
-async function loadImported(): Promise<Item[] | null> {
+/** The supplier's products at today's prices. */
+async function loadImported(fresh = false): Promise<Item[] | null> {
+  const base = await readImported();
+  if (!base) return null;
+  const p = await currentPricer(fresh);
+  if (priced?.of !== base.items || priced.key !== p.key)
+    priced = { of: base.items, key: p.key, items: base.items.map((it, i) => ({ ...it, price: p.price(it.sku, base.uah[i]), inStock: p.stock(it.sku, it.inStock) })) };
+  return priced.items;
+}
+
+/** The supplier's price of every product, for comparing a new price list with. */
+export async function getCosts() {
+  await connection();
+  const base = await readImported();
+  if (!base) return [];
+  const p = await currentPricer(true);
+  return base.items.map((it, i) => ({ sku: it.sku, name: it.name, cost: p.cost(it.sku, base.uah[i]), stock: p.stock(it.sku, it.inStock) }));
+}
+
+async function readImported(): Promise<{ items: Item[]; uah: number[] } | null> {
   const src = await readSource();
   if (!src) return null;
   const mtime = src.mtime;
-  if (cache && (cache.mtime === mtime || Date.now() - cache.loadedAt < RELOAD_MS)) return cache.items;
+  if (cache && (cache.mtime === mtime || Date.now() - cache.loadedAt < RELOAD_MS)) return cache;
   const items: Item[] = [];
+  const uah: number[] = [];
   const seen = new Set<string>();
   for (const line of (await src.read()).split("\n")) {
     if (!line) continue;
@@ -83,12 +128,13 @@ async function loadImported(): Promise<Item[] | null> {
     }
     if (!r.sku || seen.has(r.sku) || r.priceUAH == null || !r.categories?.length) continue;
     seen.add(r.sku);
+    uah.push(r.priceUAH);
     const [sec, sub] = r.categories;
     items.push({
       sku: r.sku,
       name: r.name,
       brand: r.brand ?? "—",
-      price: toEur(r.priceUAH),
+      price: 0, // set in loadImported
       unit: r.unit ?? "шт",
       inStock: r.availability === "InStock",
       images: r.images ?? [],
@@ -99,8 +145,8 @@ async function loadImported(): Promise<Item[] | null> {
       popularity: items.length,
     });
   }
-  cache = { mtime, loadedAt: Date.now(), items };
-  return items;
+  cache = { mtime, loadedAt: Date.now(), items, uah };
+  return cache;
 }
 
 function demoItems(lang: Locale, t: Dict["catalog"]): Item[] {
@@ -152,7 +198,7 @@ export async function getSectionTree(lang: Locale) {
   cacheLife("hours");
   cacheTag("catalog");
   const t = getDict(lang).catalog;
-  const imported = await loadImported();
+  const imported = await loadImported(true);
   const items = imported ? await withEdits(await localize(imported, lang), lang) : demoItems(lang, t);
   return { sections: sectionsOf(items), total: items.length, source: imported ? ("supplier" as const) : ("demo" as const) };
 }

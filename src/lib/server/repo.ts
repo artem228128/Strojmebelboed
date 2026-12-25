@@ -1,6 +1,6 @@
 // Projects and requests (studio briefs, configurator hand-offs, catalogue orders).
-import { randomUUID } from "node:crypto";
-import { addWorkdays, today } from "@/lib/dates";
+import { randomBytes, randomUUID } from "node:crypto";
+import { addDays, addWorkdays, today } from "@/lib/dates";
 import type { Topic } from "@/lib/topics";
 import { db, now } from "./db";
 import type { Role, User } from "./auth";
@@ -31,17 +31,38 @@ export function getProject(id: string) {
   return db.get<ProjectRow>("SELECT * FROM projects WHERE id = ?", id);
 }
 /** Creates or updates a project the user owns. Returns null if the id belongs to someone else. */
-export async function saveProject(ownerId: string, p: { id?: string; name: string; config: unknown; total: number }) {
+export async function saveProject(ownerId: string, p: { id?: string; name: string; config: unknown; total: number; rules: number }) {
   const existing = p.id ? await getProject(p.id) : undefined;
   if (existing && existing.owner_id !== ownerId) return null;
   if (existing) {
     await db.run("UPDATE projects SET name = ?, config = ?, total = ?, updated_at = ? WHERE id = ?", p.name, JSON.stringify(p.config), p.total, now(), existing.id);
+    if (existing.config !== JSON.stringify(p.config)) await addVersion(existing.id, p);
     return existing.id;
   }
   const id = p.id && /^[\w-]{8,64}$/.test(p.id) ? p.id : randomUUID();
   await db.run("INSERT INTO projects (id, owner_id, name, config, total) VALUES (?, ?, ?, ?, ?)", id, ownerId, p.name, JSON.stringify(p.config), p.total);
+  await addVersion(id, p);
   return id;
 }
+/** Keeps every saved state of a project: an earlier one can be opened again. */
+async function addVersion(projectId: string, p: { config: unknown; total: number; rules: number }) {
+  await db.run(
+    "INSERT INTO project_versions (project_id, n, config, total, rules_rev) SELECT ?, COALESCE(MAX(n), 0) + 1, ?, ?, ? FROM project_versions WHERE project_id = ?",
+    projectId, JSON.stringify(p.config), p.total, p.rules, projectId,
+  );
+}
+export interface VersionRow { project_id: string; n: number; total: number; created_at: string }
+export const listVersions = (ownerId: string) =>
+  db.all<VersionRow>("SELECT v.project_id, v.n, v.total, v.created_at FROM project_versions v JOIN projects p ON p.id = v.project_id WHERE p.owner_id = ? ORDER BY v.n DESC LIMIT 500", ownerId);
+export const getVersion = (projectId: string, n: number) => db.get<{ config: string }>("SELECT config FROM project_versions WHERE project_id = ? AND n = ?", projectId, n);
+
+/** A design anyone with the link can open: sizes and choices only, nothing about the person. */
+export async function shareDesign(config: unknown, total: number) {
+  const token = randomBytes(16).toString("base64url");
+  await db.run("INSERT INTO shared_designs (token, config, total, expires_on) VALUES (?, ?, ?, ?)", token, JSON.stringify(config), total, addDays(today(), 180));
+  return token;
+}
+export const getShared = (token: string) => db.get<{ config: string; created_at: string }>("SELECT config, created_at FROM shared_designs WHERE token = ? AND expires_on >= ?", token, today());
 export async function deleteProject(ownerId: string, id: string) {
   return (await db.run("DELETE FROM projects WHERE id = ? AND owner_id = ?", id, ownerId)) > 0;
 }

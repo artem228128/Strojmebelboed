@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { alternates } from "@/lib/seo";
 import { CollectionGrid } from "@/components/collections/CollectionGrid";
+import { onRequest } from "@/lib/pages";
 import { getDict, isLocale, type Locale } from "@/i18n/dict";
 import { ROOMS } from "@/lib/collections";
 import { collectionCards } from "@/lib/collections.server";
@@ -17,7 +18,7 @@ export default async function Page({ params }: { params: Promise<{ lang: string 
   const t = getDict(lang).collections;
   const cards = await collectionCards(lang);
   const eur = new Intl.NumberFormat(lang, { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
-  const price = Object.fromEntries(cards.map((c) => [c.id, eur.format(Math.round(c.price / 10) * 10)]));
+  const price = Object.fromEntries(cards.map((c) => [c.id, c.price === null ? onRequest[lang] : `${t.from} ${eur.format(Math.round(c.price / 10) * 10)}`]));
   const rooms = ROOMS.filter((r) => cards.some((c) => c.room === r));
   return (
     <div className="wrap py-10 sm:py-14 lg:py-20">

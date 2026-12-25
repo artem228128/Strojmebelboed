@@ -1,13 +1,13 @@
 "use client";
 import { useEffect, useState } from "react";
-import type { Config, Quote } from "./types";
+import type { Config, Quote, Service } from "./types";
 
 /**
  * The price of a design, worked out by the server (costs and the markup never reach the browser).
  * The last price stays on screen, marked as pending, while a change is being priced.
  */
-export function useEstimate(config: Config, locale: string, ready: boolean, initial?: Quote) {
-  const body = JSON.stringify({ config, locale });
+export function useEstimate(config: Config, locale: string, ready: boolean, initial?: Quote, service?: Service) {
+  const body = JSON.stringify({ config, locale, service });
   const [state, setState] = useState<{ body: string | null; q: Quote | null; failed: boolean }>({ body: null, q: initial ?? null, failed: false });
   useEffect(() => {
     if (!ready) return;

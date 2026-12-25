@@ -8,6 +8,7 @@ import { getDict, isLocale, type Locale } from "@/i18n/dict";
 import { COLLECTIONS } from "@/lib/collections";
 import { collectionCards, collectionDetail } from "@/lib/collections.server";
 import type { Board } from "@/lib/configurator/materials";
+import { onRequest } from "@/lib/pages";
 import { Arrow } from "@/components/Arrow";
 
 export function generateStaticParams() {
@@ -92,7 +93,7 @@ async function Body({ params }: { params: Promise<{ lang: string; id: string }> 
           </div>
           <div className="mt-8 rounded-[var(--radius-md)] bg-white p-6">
             <p className="text-sm text-muted">{T.price}</p>
-            <p className="tnum display mt-1 text-4xl">{eur.format(Math.round(d.price / 10) * 10)}</p>
+            <p className="tnum display mt-1 text-4xl">{d.price === null ? onRequest[lang] : eur.format(Math.round(d.price / 10) * 10)}</p>
             <p className="mt-2 text-sm text-muted">{T.priceNote}</p>
             <Link href={`/${lang}/configurator?preset=${c.id}`} className="btn-primary btn-lg btn-arrow mt-5 w-full !justify-between !whitespace-normal py-1.5 pl-6 text-left leading-tight max-sm:!pl-5">{T.open} <span className="ar" aria-hidden><Arrow /></span></Link>
           </div>

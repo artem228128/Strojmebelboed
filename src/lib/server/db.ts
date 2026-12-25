@@ -121,6 +121,69 @@ const MIGRATIONS: string[] = [
   );
   CREATE INDEX request_events_request ON request_events(request_id, id);
   `,
+  // Price rules and supplier price lists (every published version stays), design links and project
+  // versions, the IKEA reference and product kits.
+  `
+  CREATE TABLE price_rules (
+    rev INTEGER PRIMARY KEY,
+    data TEXT NOT NULL,
+    note TEXT,
+    by_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+  );
+  CREATE TABLE price_lists (
+    id TEXT PRIMARY KEY,
+    rev INTEGER,
+    base_rev INTEGER NOT NULL,
+    file TEXT NOT NULL,
+    hash TEXT NOT NULL,
+    data TEXT NOT NULL,
+    report TEXT NOT NULL,
+    by_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+    published_at TEXT
+  );
+  CREATE UNIQUE INDEX price_lists_rev ON price_lists(rev) WHERE rev IS NOT NULL;
+  CREATE TABLE shared_designs (
+    token TEXT PRIMARY KEY,
+    config TEXT NOT NULL,
+    total REAL NOT NULL,
+    expires_on TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+  );
+  CREATE TABLE project_versions (
+    project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    n INTEGER NOT NULL,
+    config TEXT NOT NULL,
+    total REAL NOT NULL,
+    rules_rev INTEGER NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+    PRIMARY KEY (project_id, n)
+  );
+  CREATE TABLE ikea_rules (
+    id TEXT PRIMARY KEY,
+    series TEXT NOT NULL,
+    part TEXT NOT NULL,
+    nominal_w INTEGER NOT NULL,
+    nominal_h INTEGER NOT NULL,
+    opening TEXT NOT NULL,
+    width REAL NOT NULL,
+    height REAL NOT NULL,
+    module TEXT,
+    template TEXT NOT NULL,
+    source TEXT NOT NULL,
+    active INTEGER NOT NULL DEFAULT 1,
+    by_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+  );
+  CREATE TABLE kits (
+    id TEXT PRIMARY KEY,
+    data TEXT NOT NULL,
+    active INTEGER NOT NULL DEFAULT 0,
+    by_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+    updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+  );
+  `,
 ];
 
 function open() {

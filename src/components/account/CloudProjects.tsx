@@ -4,14 +4,16 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useConfigurator, useHydrated } from "@/lib/configurator/store";
 import type { Dict, Locale } from "@/i18n/dict";
+import { quoteTexts } from "@/lib/quote-texts";
 
-export interface CloudProject { id: string; name: string; type: string; size: string; total: number; status: string; updatedAt: string }
+export interface CloudProject { id: string; name: string; type: string; size: string; total: number; status: string; updatedAt: string; versions: { n: number; total: number; at: string }[] }
 
 const eur = (lang: string, v: number) => new Intl.NumberFormat(lang, { style: "currency", currency: "EUR" }).format(v);
 
 export function CloudProjects({ lang, t, projects }: { lang: Locale; t: Dict; projects: CloudProject[] }) {
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
+  const x = quoteTexts(lang);
   if (!projects.length) return <p className="rounded-[var(--radius-lg)] bg-white p-8 text-muted">{t.account.empty}</p>;
   return (
     <ul className="divide-y divide-line overflow-hidden rounded-[var(--radius-lg)] bg-white">
@@ -44,6 +46,19 @@ export function CloudProjects({ lang, t, projects }: { lang: Locale; t: Dict; pr
               {t.acc.delete}
             </button>
           </div>
+          {p.versions.length > 0 && (
+            <details className="basis-full text-sm">
+              <summary className="cursor-pointer text-muted hover:text-ink">{x.versions} ({p.versions.length})</summary>
+              <ul className="mt-2 divide-y divide-line">
+                {p.versions.map((v) => (
+                  <li key={v.n} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2">
+                    <Link href={`/${lang}/configurator?project=${p.id}&v=${v.n}`} className="font-medium underline underline-offset-4">{x.version.replace("{n}", String(v.n))}</Link>
+                    <span className="tnum text-muted">{new Date(v.at).toLocaleString(lang, { dateStyle: "medium", timeStyle: "short" })} · {eur(lang, v.total)}</span>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
         </li>
       ))}
     </ul>

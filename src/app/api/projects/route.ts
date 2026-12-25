@@ -3,6 +3,7 @@ import { DEFAULT_LOCALE } from "@/i18n/dict";
 import { normalizeConfig } from "@/lib/configurator/engine";
 import { getMaterials } from "@/lib/configurator/materials.server";
 import { quote } from "@/lib/configurator/pricing.server";
+import { currentRules } from "@/lib/pricing/store.server";
 import { currentUser } from "@/lib/server/auth";
 import { listProjects, saveProject } from "@/lib/server/repo";
 
@@ -27,7 +28,8 @@ export async function POST(req: Request) {
   // The stored total is always worked out here, never taken from the browser.
   const m = await getMaterials(DEFAULT_LOCALE);
   const config = normalizeConfig(parsed.data.config as Parameters<typeof normalizeConfig>[0], m);
-  const id = await saveProject(u.id, { ...parsed.data, config, total: quote(config, m).total });
+  const v = await currentRules();
+  const id = await saveProject(u.id, { ...parsed.data, config, total: quote(config, m, v).total, rules: v.rev });
   if (!id) return Response.json({ error: "forbidden" }, { status: 403 });
   return Response.json({ id });
 }

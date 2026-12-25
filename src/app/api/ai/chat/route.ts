@@ -3,6 +3,8 @@ import { z } from "zod";
 import { FALLBACK, MODEL, PRODUCT_RULES, client, langName } from "@/lib/ai";
 import { normalizeConfig, summary, validate } from "@/lib/configurator/engine";
 import { quote } from "@/lib/configurator/pricing.server";
+import { DEMO_SET } from "@/lib/configurator/materials";
+import { currentRules } from "@/lib/pricing/store.server";
 import type { Config } from "@/lib/configurator/types";
 
 export const maxDuration = 120;
@@ -27,7 +29,7 @@ export async function POST(req: Request) {
   const { messages, locale } = parsed.data;
   const current = parsed.data.current ? normalizeConfig(parsed.data.current as Partial<Config>) : null;
   const context = current
-    ? `Client's current configurator design: ${summary(current)}. Price incl. VAT: €${quote(current).total}. Technical issues: ${validate(current).map((i) => i.code).join(", ") || "none"}.`
+    ? `Client's current configurator design: ${summary(current)}. Price incl. VAT: €${quote(current, DEMO_SET, await currentRules()).total}. Technical issues: ${validate(current).map((i) => i.code).join(", ") || "none"}.`
     : "No design yet.";
 
   try {

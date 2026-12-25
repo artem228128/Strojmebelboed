@@ -6,7 +6,7 @@ import { designsFor } from "@/components/pages/designs";
 import { TopicForm } from "@/components/pages/TopicForm";
 import { LOCALES, isLocale, type Locale } from "@/i18n/dict";
 import { collectionCards } from "@/lib/collections.server";
-import { CATEGORIES, PAGES, categoryById, pageUi } from "@/lib/pages";
+import { CATEGORIES, PAGES, categoryById, onRequest, pageUi } from "@/lib/pages";
 import { alternates } from "@/lib/seo";
 
 type P = Promise<{ lang: string; category: string }>;
@@ -74,7 +74,7 @@ export default async function Page({ params }: { params: P }) {
                 <div className="p-5">
                   <div className="flex items-baseline justify-between gap-3">
                     <h3 className="display text-2xl"><Link href={`/${lang}/collections/${d.id}`} className="after:absolute after:inset-0">{d.name}</Link></h3>
-                    <span className="tnum shrink-0 text-sm text-muted">{ui.from} <b className="text-base font-medium text-ink">{eur.format(Math.round(d.price / 10) * 10)}</b></span>
+                    <span className="tnum shrink-0 text-base font-medium">{d.price === null ? onRequest[lang] : `${ui.from} ${eur.format(Math.round(d.price / 10) * 10)}`}</span>
                   </div>
                   <p className="mt-1 text-sm text-muted">{d.title}</p>
                 </div>

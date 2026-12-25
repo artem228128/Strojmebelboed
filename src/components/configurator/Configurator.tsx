@@ -17,6 +17,9 @@ import { SpecOutput } from "./SpecOutput";
 import { Select } from "@/components/ui/Select";
 import { Qty } from "@/components/catalog/Qty";
 import { Arrow } from "@/components/Arrow";
+import { PriceBox, ServiceFields } from "@/components/PriceBox";
+import { missingText, quoteTexts } from "@/lib/quote-texts";
+import { ShareLink } from "./ShareLink";
 import { lookOf } from "./Viewer";
 
 const Viewer = dynamic(() => import("./Viewer").then((m) => m.Viewer), {
@@ -48,7 +51,7 @@ function worktopLook(name: string) {
   return { color, image: null, gloss: false, wood: color === "#b48a5c" };
 }
 
-export function Configurator({ lang, t, preset, initial, decor, project, request, estimate, materials: M }: { lang: Locale; t: Dict; preset?: string; initial?: Config; decor?: string; project?: string; request?: string; estimate?: Quote; materials: MaterialSet }) {
+export function Configurator({ lang, t, preset, initial, decor, project, request, share, version, estimate, materials: M }: { lang: Locale; t: Dict; preset?: string; initial?: Config; decor?: string; project?: string; request?: string; share?: string; version?: string; estimate?: Quote; materials: MaterialSet }) {
   const s = useConfigurator();
   const c = s.config;
   const kitchen = c.type === "kitchen";
@@ -76,6 +79,9 @@ export function Configurator({ lang, t, preset, initial, decor, project, request
   const [savedFlash, setSavedFlash] = useState<false | "local" | "cloud">(false);
   const me = useMe();
   const [sendOpen, setSendOpen] = useState(false);
+  const [service, setService] = useState({ assembly: true, postcode: "" });
+  const [linkGone, setLinkGone] = useState(false);
+  const x = quoteTexts(lang);
 
   useEffect(() => {
     const st = useConfigurator.getState();
@@ -87,25 +93,28 @@ export function Configurator({ lang, t, preset, initial, decor, project, request
   }, [preset, initial, decor, M]);
 
   // ?project=<id> opens a project saved in the account; ?request=<id> lets staff open the design a
-  // client sent, whether or not that client has an account.
+  // client sent, whether or not that client has an account; ?d=<token> opens a shared link.
   useEffect(() => {
-    if (!project && !request) return;
+    if (!project && !request && !share) return;
     let off = false;
-    fetch(project ? `/api/projects/${encodeURIComponent(project)}` : `/api/requests/${encodeURIComponent(request!)}/config`)
+    fetch(project ? `/api/projects/${encodeURIComponent(project)}${version ? `?v=${encodeURIComponent(version)}` : ""}` : request ? `/api/requests/${encodeURIComponent(request)}/config` : `/api/shares/${encodeURIComponent(share!)}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
-        if (off || !d?.project) return;
+        if (off) return;
+        if (!d?.project) return setLinkGone(true);
         const st = useConfigurator.getState();
         st.replace(d.project.config);
+        // The client's choice of installation and place comes with the request, so staff see the same price.
+        if (d.project.service) setService((cur) => ({ ...cur, ...d.project.service }));
         if (d.project.mine) useConfigurator.setState({ projectId: d.project.id, projects: [{ id: d.project.id, name: d.project.name, config: d.project.config, updatedAt: Date.parse(d.project.updated_at) }, ...st.projects.filter((x) => x.id !== d.project.id)] });
       });
     return () => {
       off = true;
     };
-  }, [project, request]);
+  }, [project, request, share, version]);
 
   const issues = useMemo(() => validate(c, M), [c, M]);
-  const { q, pending, failed } = useEstimate(c, lang, mounted, estimate);
+  const { q, pending, failed } = useEstimate(c, lang, mounted, estimate, service);
   const P = useMemo(() => parts(c, M), [c, M]);
   const H = useMemo(() => hardware(c, M), [c, M]);
   const worktopName = c.type === "kitchen" ? pick(M, c, "worktop").name : "";
@@ -146,6 +155,7 @@ export function Configurator({ lang, t, preset, initial, decor, project, request
   return (
     <div className="wrap py-8">
       <h1 className="display mb-4 text-4xl">{t.cfg.title}</h1>
+      {linkGone && <p className="mb-4 rounded-[var(--radius-sm)] bg-[#f5ebdc] px-4 py-3 text-sm text-[#7d4a17]" role="alert">{x.linkGone}</p>}
       <div className="no-scrollbar -mx-4 mb-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0">
         {(Object.keys(PRESETS) as (keyof typeof t.cfg.presets)[]).map((k) => (
           <button key={k} type="button" aria-pressed={c.type === k} onClick={() => s.replace(PRESETS[k])} className="chip press shrink-0 whitespace-nowrap">
@@ -163,7 +173,7 @@ export function Configurator({ lang, t, preset, initial, decor, project, request
             </button>
           )}
           <div className="absolute bottom-4 left-4 rounded-[var(--radius-md)] bg-white px-4 py-2.5 shadow-[0_12px_30px_-16px_rgba(0,0,0,.35)]">
-            <div className="text-xs text-muted">{t.cfg.total}</div>
+            <div className="text-xs text-muted">{q?.status === "incomplete" ? `${x.subtotal} · ${x.without.toLowerCase()} ${missingText(q.missing, lang)}` : t.cfg.total}</div>
             <div aria-live="polite" className={`tnum text-2xl font-semibold tracking-tight transition-opacity duration-150 sm:text-3xl ${pending ? "opacity-45" : ""}`}>{q ? eur(q.total, lang) : "…"}</div>
             {failed && <div className="mt-1 max-w-48 text-xs text-[#9c3b2b]" role="alert">{t.cfg.priceFailed}</div>}
           </div>
@@ -304,10 +314,11 @@ export function Configurator({ lang, t, preset, initial, decor, project, request
                   </>
                 )}
               </button>
-              <button type="button" onClick={exportJson} className="btn-ghost shrink-0 !px-4 max-[379px]:!w-11 max-[379px]:!px-0">
+              <button type="button" onClick={exportJson} title={t.cfg.exportJson} className="btn-ghost shrink-0 !w-11 !px-0 sm:max-lg:!w-auto sm:max-lg:!px-4">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="shrink-0" aria-hidden><path d="M12 4v11M7 10l5 5 5-5M5 19h14" /></svg>
-                <span className="max-[379px]:sr-only">{t.cfg.exportJson}</span>
+                <span className="sr-only sm:max-lg:not-sr-only">{t.cfg.exportJson}</span>
               </button>
+              <ShareLink config={c} t={x} lang={lang} />
             </div>
           </div>
         </div>
@@ -340,25 +351,17 @@ export function Configurator({ lang, t, preset, initial, decor, project, request
           </section>
           <section className="card p-5">
             <h2 className="mb-3 display text-2xl">{t.cfg.price}</h2>
-            <dl className={`tnum space-y-1.5 text-sm transition-opacity duration-150 ${pending ? "opacity-45" : ""}`}>
-              {q?.lines.map((l) => (
-                <div key={l.key} className="flex justify-between">
-                  <dt className="text-muted">{t.cfg.priceLines[l.key as keyof typeof t.cfg.priceLines]}</dt>
-                  <dd>{eur(l.amount, lang)}</dd>
-                </div>
-              ))}
-              <div className="flex justify-between border-t border-line pt-2"><dt>{t.cfg.net}</dt><dd>{q ? eur(q.net, lang) : "…"}</dd></div>
-              <div className="flex justify-between"><dt className="text-muted">{t.cfg.vat}</dt><dd>{q ? eur(q.vat, lang) : "…"}</dd></div>
-              <div className="flex items-baseline justify-between pt-1"><dt className="display text-3xl">{t.cfg.total}</dt><dd className="tnum text-3xl font-semibold tracking-tight">{q ? eur(q.total, lang) : "…"}</dd></div>
-            </dl>
-            <p className="mt-3 text-xs text-muted">{t.cfg.priceNote}</p>
+            <PriceBox q={q} pending={pending} lang={lang} t={t.cfg} />
+            <div className="mt-4 border-t border-line pt-3">
+              <ServiceFields id="cfg-pc" assembly={service.assembly} postcode={service.postcode} onChange={(p) => setService((c) => ({ ...c, ...p }))} lang={lang} />
+            </div>
           </section>
         </div>
       </div>
 
       <SpecOutput c={c} m={M} P={P} H={H} t={t.cfg} lang={lang} unit={unit} />
 
-      {sendOpen && <SendDialog t={t.cfg} hasErrors={hasErrors} onClose={() => setSendOpen(false)} payload={{ config: c }} projectId={s.projectId} />}
+      {sendOpen && <SendDialog t={t.cfg} hasErrors={hasErrors} onClose={() => setSendOpen(false)} payload={{ config: c, service }} projectId={s.projectId} />}
     </div>
   );
 }

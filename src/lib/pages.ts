@@ -15,6 +15,8 @@ export const NAV: Record<Topic | "design", L> = {
   services: l("Diensten", "Services", "Servicios", "Услуги"),
   business: l("Zakelijk", "For professionals", "Profesionales", "Бизнесу"),
 };
+/** Instead of a price that can't be given in full. */
+export const onRequest = l("Prijs op aanvraag", "Price on request", "Precio a consultar", "Цена по запросу");
 export const topicLabel = (t: Topic, lang: Locale) => NAV[t][lang];
 
 // ---------- furniture ----------

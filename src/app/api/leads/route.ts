@@ -3,6 +3,11 @@ import { z } from "zod";
 import { quote } from "@/lib/configurator/pricing.server";
 import { normalizeConfig } from "@/lib/configurator/engine";
 import { getMaterials } from "@/lib/configurator/materials.server";
+import { IkeaBody } from "@/lib/ikea/model";
+import { priceIkea } from "@/lib/ikea/price.server";
+import { activeReferences } from "@/lib/ikea/refs.server";
+import { ServiceBody } from "@/lib/pricing/service";
+import { currentRules } from "@/lib/pricing/store.server";
 import { getItems } from "@/lib/catalog/source";
 import { currentUser, tooMany } from "@/lib/server/auth";
 import { createRequest, linkProject, refOf, saveProject } from "@/lib/server/repo";
@@ -41,7 +46,8 @@ const Lead = z.object({
   company: z.string().trim().max(200).optional().nullable(),
   choices: z.array(z.string().max(40)).max(20).optional(),
   files: z.array(z.object({ key: z.string().max(200).refine((k) => isKey(k) && k.startsWith("studio/")), name: z.string().max(200), size: z.number().int().min(0).max(MAX_BYTES) })).max(10).optional(),
-  project: z.object({ config: z.record(z.string(), z.unknown()) }).optional(),
+  project: z.object({ config: z.record(z.string(), z.unknown()), service: ServiceBody.optional() }).optional(),
+  ikea: IkeaBody.optional(),
   projectId: z.string().max(64).optional().nullable(),
   order: z.array(z.object({ sku: z.string().max(20), name: z.string().max(300).optional(), qty: z.number().int().min(1).max(9999), price: z.number().min(0) })).max(200).optional(),
 });
@@ -57,11 +63,13 @@ export async function POST(req: Request) {
   const user = await currentUser();
   const { locale, source } = pageOf(req);
 
-  const { kind, topic, name, email, phone, city, postcode, message, projectId, project, order, ...rest } = d;
+  const { kind, topic, name, email, phone, city, postcode, message, projectId, project, order, ikea, ...rest } = d;
   // Prices are worked out here; the ones in the browser may be old or changed.
   const m = project ? await getMaterials(locale) : null;
   const config = project && m ? normalizeConfig(project.config as Parameters<typeof normalizeConfig>[0], m) : null;
-  const price = config && m ? quote(config, m) : null;
+  const rules = config || ikea ? await currentRules() : null;
+  const price = config && m && rules ? quote(config, m, rules, project?.service) : null;
+  const fronts = ikea && rules ? priceIkea(ikea, await getMaterials(locale), await activeReferences(), rules, { postcode: postcode ?? undefined }) : null;
   let lines: ((typeof order & object)[number] & { missing?: boolean })[] | undefined = order;
   if (order) {
     const { items } = await getItems(locale, getDict(locale).catalog);
@@ -72,7 +80,7 @@ export async function POST(req: Request) {
       return it ? { ...l, name: it.name, price: it.price } : { ...l, missing: true };
     });
   }
-  const payload = { ...rest, ...(config ? { project: { config, quote: price } } : {}), ...(lines ? { order: lines } : {}) };
+  const payload = { ...rest, ...(config ? { project: { config, service: project?.service, quote: price } } : {}), ...(fronts ? { ikea: { ...ikea, result: fronts } } : {}), ...(lines ? { order: lines } : {}) };
 
   const saved = await createRequest({
     kind, topic, locale, userId: user?.id ?? null, name, email, phone, city, postcode, message, source, payload,
@@ -84,7 +92,7 @@ export async function POST(req: Request) {
 
   // A signed-in client's design is kept as a project in their account, linked to the request.
   if (user && kind === "configurator" && config && price) {
-    const pid = await saveProject(user.id, { id: projectId ?? undefined, name: `${config.type} ${config.width}×${config.height}`, config, total: price.total });
+    const pid = await saveProject(user.id, { id: projectId ?? undefined, name: `${config.type} ${config.width}×${config.height}`, config, total: price.total, rules: price.rules });
     if (pid) await linkProject(saved.id, pid);
   }
 

@@ -11,7 +11,8 @@ import { getItems, sectionsOf } from "@/lib/catalog/source";
 import { PresetPreview } from "@/components/PresetPreview";
 import { DECORS, decorById } from "@/lib/configurator/catalog";
 import { DEFAULT_CONFIG, normalizeConfig, validate } from "@/lib/configurator/engine";
-import { quote } from "@/lib/configurator/pricing.server";
+import { demoPrice } from "@/lib/collections.server";
+import { onRequest } from "@/lib/pages";
 import { Arrow } from "@/components/Arrow";
 
 // The AI demo shows the configuration the assistant builds from the sample request
@@ -48,9 +49,10 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
   const h = t.home;
   const eur = new Intl.NumberFormat(lang, { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
   const mm = new Intl.NumberFormat(lang);
-  const demoQuote = quote(AI_DEMO);
+  const demo = await demoPrice(AI_DEMO);
+  const price = (v: number | null) => (v === null ? onRequest[lang] : eur.format(v));
   const demoErrors = validate(AI_DEMO).filter((i) => i.level === "error").length;
-  const baseQuote = quote(DEFAULT_CONFIG);
+  const base = await demoPrice(DEFAULT_CONFIG);
   const pathHrefs = [`/${lang}/studio`, `/${lang}/collections`, `/${lang}/configurator`];
   const front = decorById(AI_DEMO.frontDecor);
 
@@ -148,7 +150,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
                       mm={mm}
                       unit={t.cfg.mm}
                       priceLabel={t.cfg.total}
-                      price={eur.format(baseQuote.total)}
+                      price={price(base)}
                     />
                   )}
                   </div>
@@ -212,7 +214,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
                   </p>
                   <div className="text-right">
                     <p className="text-xs text-muted">{h.aiPrice}</p>
-                    <p className="tnum text-3xl font-semibold tracking-tight">{eur.format(demoQuote.total)}</p>
+                    <p className="tnum text-3xl font-semibold tracking-tight">{price(demo)}</p>
                   </div>
                 </div>
               </div>

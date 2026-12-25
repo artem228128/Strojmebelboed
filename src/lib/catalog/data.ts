@@ -2,8 +2,8 @@
 // 16 sections → subcategories → products. In production this module is replaced by the
 // supplier feed sync (ids, prices, stock, photos); prices here are demo values in EUR incl. VAT.
 import type { Locale } from "@/i18n/dict";
-import { DECORS } from "@/lib/configurator/catalog";
-import { PRICING } from "@/lib/configurator/pricing.server";
+import { DEFAULT_RULES } from "@/lib/configurator/pricing.server";
+import { DECORS, VAT } from "@/lib/configurator/catalog";
 
 export type L = Record<Locale, string>;
 const l = (en: string, nl: string, es: string, ru: string): L => ({ en, nl, es, ru });
@@ -142,7 +142,7 @@ for (const d of DECORS.filter((x) => x.usage.includes("body"))) {
     add({
       section: "boards", sub: "chipboard", brand: "Egger", unit: "sheet", visual: "board", color: d.color, plain: !grainy(d.supplierCode), decorId: d.id,
       name: l(`Chipboard ${d.supplierCode} ${d.name} ${SHEET.L}×${SHEET.W}×${th} mm`, `Spaanplaat ${d.supplierCode} ${d.name} ${SHEET.L}×${SHEET.W}×${th} mm`, `Aglomerado ${d.supplierCode} ${d.name} ${SHEET.L}×${SHEET.W}×${th} mm`, `ЛДСП ${d.supplierCode} ${d.name} ${SHEET.L}×${SHEET.W}×${th} мм`),
-      price: r2(perM2 * sheetArea * (1 + PRICING.vat)), stock: (th * 13 + d.pricePerM2) % 60,
+      price: r2(perM2 * sheetArea * (1 + VAT)), stock: (th * 13 + d.pricePerM2) % 60,
       specs: [["length", SHEET.L], ["width", SHEET.W], ["thickness", th], ["area", r2(sheetArea)], ["decor", d.supplierCode], ["texture", d.supplierCode.split(" ")[1] ?? "—"], ["emission", "E1 / CARB2"], ["moisture", th >= 18 ? "P3" : "P2"], ["weight", r2(sheetArea * th * 0.66)], ["country", "AT / DE"]],
     });
   }
@@ -256,11 +256,11 @@ add({ section: "samples", sub: "sampleSets", brand: "Strojmebelboed", unit: "set
 
 // Services (from the configurator's pricing coefficients)
 const svc = (sub: string, unit: Unit, price: number, name: L) => add({ section: "services", sub, brand: "Strojmebelboed Workshop", unit, visual: "service", price: r2(price), stock: 999, name });
-svc("cutting", "m", PRICING.cutPerM * (1 + PRICING.vat), l("Panel cutting (per metre)", "Plaat zagen (per meter)", "Corte de tablero (por metro)", "Порезка плиты (за метр)"));
-svc("edging", "m", PRICING.edgeServicePerM * (1 + PRICING.vat), l("Straight edge banding (per metre)", "Recht kantenlijmen (per meter)", "Canteado recto (por metro)", "Поклейка кромки прямолинейная (за метр)"));
-svc("drilling", "pc", PRICING.drillPerPart * (1 + PRICING.vat), l("CNC drilling (per part)", "CNC-boren (per onderdeel)", "Taladrado CNC (por pieza)", "Присадка ЧПУ (за деталь)"));
+svc("cutting", "m", DEFAULT_RULES.cutPerM * (1 + VAT), l("Panel cutting (per metre)", "Plaat zagen (per meter)", "Corte de tablero (por metro)", "Порезка плиты (за метр)"));
+svc("edging", "m", DEFAULT_RULES.edgePerM * (1 + VAT), l("Straight edge banding (per metre)", "Recht kantenlijmen (per meter)", "Canteado recto (por metro)", "Поклейка кромки прямолинейная (за метр)"));
+svc("drilling", "pc", DEFAULT_RULES.drillPerPart * (1 + VAT), l("CNC drilling (per part)", "CNC-boren (per onderdeel)", "Taladrado CNC (por pieza)", "Присадка ЧПУ (за деталь)"));
 svc("drilling", "m", 3.9, l("CNC milling (per metre)", "CNC-frezen (per meter)", "Fresado CNC (por metro)", "Фрезеровка ЧПУ (за метр)"));
-svc("packing", "pc", PRICING.transportBase, l("Delivery in the Netherlands", "Bezorging in Nederland", "Entrega en los Países Bajos", "Доставка по Нидерландам"));
+svc("packing", "pc", DEFAULT_RULES.transportBase, l("Delivery in the Netherlands", "Bezorging in Nederland", "Entrega en los Países Bajos", "Доставка по Нидерландам"));
 
 export const PRODUCTS = products;
 export const productBySku = (sku: string) => products.find((p) => p.sku === sku);
